@@ -47,7 +47,7 @@ typecheck:
 fuzztla: $(FUZZTLA)/target/fuzztla.jar
 
 $(FUZZTLA)/target/fuzztla.jar: | $(FUZZTLA)
-	$(MAKE) -C $(FUZZTLA) package
+	$(MAKE) -C $(FUZZTLA) package MVN="mvn -B -DskipTests"
 
 $(FUZZTLA):
 	git clone -q https://github.com/tlaplus/model-checker-hardening $@
