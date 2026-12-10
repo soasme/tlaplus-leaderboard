@@ -408,13 +408,13 @@ def tab_panels(name: str, panels: dict[str, str], counts: dict[str, int]) -> str
     return f'<div class="tabs"><div role="tablist">{"".join(heads)}</div>{"".join(bodies)}</div>'
 
 
-def findings_list(found: list[dict]) -> str:
-    if not found:
-        return '<p class="muted">None filed.</p>'
-    items = "".join(
-        f'<li><a href="{FINDINGS_URL}{e(f["path"])}"><code>{e(f["id"])}</code></a> {render_title(f["title"])}</li>' for f in found
-    )
-    return f"<ul>{items}</ul>"
+def findings_table(found: list[dict]) -> str:
+    rows = [
+        f'<td><a href="{FINDINGS_URL}{e(f["path"])}"><code>{e(f["id"])}</code></a></td>'
+        + td(render_title(f["title"]), None, "wrap")
+        for f in found
+    ]
+    return table(["Finding", "Title"], rows, text=2)
 
 
 def render_title(title: str) -> str:
@@ -485,7 +485,7 @@ def checker_page(c: Checker, data: dict) -> str:
         out.append("<p>Not measured yet.</p>")
     if c.findings:
         found = by_state(report.findings(data["findings"], c.findings)["list"])
-        panels = {state: findings_list(fs) if fs else "" for state, fs in found.items()}
+        panels = {state: findings_table(fs) if fs else "" for state, fs in found.items()}
         out.append('<h2 id="findings">Findings</h2>' + tab_panels("findings", panels, {k: len(v) for k, v in found.items()}))
     return "".join(out)
 
