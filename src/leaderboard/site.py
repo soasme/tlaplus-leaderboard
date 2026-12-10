@@ -371,32 +371,48 @@ def performance_page(checkers: dict[str, Checker], data: dict) -> str:
 
 
 def findings_page(checkers: dict[str, Checker], data: dict) -> str:
-    rows, lists, bars = [], [], []
+    rows, bars = [], []
     for c in checkers.values():
         if not c.findings:
             continue
         f = report.findings(data["findings"], c.findings)
         rows.append(name_cell(c) + td(f["open"], f["open"]) + td(f["closed"], f["closed"]))
         bars.append((c.name, {"s-4": f["open"], "s-1": f["closed"]}))
-        lists.append(f'<h2 id="{c.id}">{e(c.name)}</h2>' + findings_list(f["list"]))
     names = {"s-4": "open", "s-1": "closed"}
     return (
         '<p class="lead">Defects FuzzTLA found and filed, each confirmed against TLA⁺\'s semantics. Neither TLC nor '
-        "Apalache is an oracle: they have findings too.</p><p>A closed finding is fixed or answered; each file has its "
-        "history. A checker FuzzTLA has no label for has none filed yet.</p>"
+        "Apalache is an oracle: they have findings too.</p><p>A closed finding is fixed or answered; each checker's "
+        "page lists its findings. A checker FuzzTLA has no label for has none filed yet.</p>"
         + charts.figure("Findings per checker", charts.counts(bars, names, "Findings"), key=charts.legend(names))
         + table(["Checker", "Open", "Closed"], rows)
-        + "".join(lists)
     )
+
+
+def by_state(found: list[dict]) -> dict[str, list[dict]]:
+    return {state: [f for f in found if f["state"] == state] for state in ("open", "closed")}
+
+
+def tab_panels(name: str, panels: dict[str, str], counts: dict[str, int]) -> str:
+    """Panels behind a row of tabs, the first shown; site.js switches them."""
+    heads, bodies = [], []
+    for i, (label, body) in enumerate(panels.items()):
+        id = f"{name}-{label}"
+        heads.append(
+            f'<button type="button" role="tab" id="{id}-tab" aria-controls="{id}" aria-selected="{str(i == 0).lower()}"'
+            f'{"" if i == 0 else ' tabindex="-1"'}>{e(label.capitalize())} <span class="muted">{counts[label]}</span></button>'
+        )
+        bodies.append(
+            f'<div role="tabpanel" id="{id}" aria-labelledby="{id}-tab"{"" if i == 0 else " hidden"}>'
+            f"{body or '<p class="muted">None.</p>'}</div>"
+        )
+    return f'<div class="tabs"><div role="tablist">{"".join(heads)}</div>{"".join(bodies)}</div>'
 
 
 def findings_list(found: list[dict]) -> str:
     if not found:
         return '<p class="muted">None filed.</p>'
     items = "".join(
-        f'<li><a href="{FINDINGS_URL}{e(f["path"])}"><code>{e(f["id"])}</code></a> '
-        f'<span class="muted">{e(f["state"])}</span> {render_title(f["title"])}</li>'
-        for f in found
+        f'<li><a href="{FINDINGS_URL}{e(f["path"])}"><code>{e(f["id"])}</code></a> {render_title(f["title"])}</li>' for f in found
     )
     return f"<ul>{items}</ul>"
 
@@ -468,7 +484,9 @@ def checker_page(c: Checker, data: dict) -> str:
     if not (conf or ex or (c.id == "tlc" and tlc)):
         out.append("<p>Not measured yet.</p>")
     if c.findings:
-        out.append('<h2 id="findings">Findings</h2>' + findings_list(report.findings(data["findings"], c.findings)["list"]))
+        found = by_state(report.findings(data["findings"], c.findings)["list"])
+        panels = {state: findings_list(fs) if fs else "" for state, fs in found.items()}
+        out.append('<h2 id="findings">Findings</h2>' + tab_panels("findings", panels, {k: len(v) for k, v in found.items()}))
     return "".join(out)
 
 

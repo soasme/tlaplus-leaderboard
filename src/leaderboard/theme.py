@@ -118,6 +118,10 @@ a:hover { color: var(--accent-hover); text-decoration: underline; }
 .content-inner th { font-weight: 600; color: var(--fg); border-bottom: 1px solid var(--line); background: var(--surface); }
 .content-inner th.num, .content-inner td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .content-inner td.wrap { white-space: normal; min-width: 200px; }
+[role="tablist"] { display: flex; gap: 4px; border-bottom: 1px solid var(--line-soft); margin: 12px 0 8px; }
+[role="tab"] { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 6px 12px; cursor: pointer; }
+[role="tab"]:hover { color: var(--text); }
+[role="tab"][aria-selected="true"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
 th[data-sort] { cursor: pointer; user-select: none; }
 th[data-sort]:hover { color: var(--accent); }
 th[data-sort][aria-sort="ascending"]::after { content: " ▲"; font-size: 9px; }
@@ -203,6 +207,27 @@ JS = r"""
     el.addEventListener("pointerleave", () => { tip.style.display = "none"; });
     el.addEventListener("focus", () => { const r = el.getBoundingClientRect(); show(el.dataset.tip, r.left, r.bottom); });
     el.addEventListener("blur", () => { tip.style.display = "none"; });
+  });
+
+  // Tabs: a click or an arrow key shows a tab's panel and hides its siblings'.
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    function select(tab) {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute("aria-selected", on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      });
+      tab.focus();
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (ev) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
+        if (step) select(tabs[(i + step + tabs.length) % tabs.length]);
+      });
+    });
   });
 
   // Sortable columns: a header with data-sort sorts its table's body by the

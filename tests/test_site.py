@@ -104,6 +104,7 @@ def test_site_shows_every_track(tmp_path):
     page = (out / "checkers" / "manyan" / "index.html").read_text()
     assert "MODULE FuzzInput" in page and "<code>x&#x27;</code>" in page and "manyan-001.md" in page
     assert "<svg" in (out / "performance" / "index.html").read_text()
+    assert 'id="findings-closed" aria-labelledby="findings-closed-tab" hidden' in page
     assert (out / "results" / "findings.json").exists() and (out / "CNAME").exists()
     for slug in ("conformance", "real-specs", "performance", "findings", "methodology", "checkers/irontla", "checkers/tlc"):
         assert (out / slug / "index.html").exists()
