@@ -7,14 +7,14 @@ runs:
       with:
         distribution: temurin
         java-version: "25"
-        cache: maven
     - uses: astral-sh/setup-uv@v6
     - uses: mlugg/setup-zig@v2 # for ttla
       with:
         version: 0.16.0
-    - uses: actions/cache@v4
+    - uses: actions/cache@v4 # the Makefile pins FuzzTLA, whose pom.xml and checkers these download for
       with:
         path: |
+          ~/.m2/repository
           ~/.cargo/registry
           ~/.cargo/git
-        key: cargo-${{ hashFiles('Makefile') }}
+        key: deps-${{ hashFiles('Makefile') }}
