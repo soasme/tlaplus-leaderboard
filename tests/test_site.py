@@ -90,6 +90,12 @@ def test_examples_scores_each_checker_on_its_own(tmp_path):
     assert (s["median_seconds"], s["seconds"], s["rss_mb"]) == (0.75, 1.5, 75)
 
 
+def test_results_older_than_an_outcome_count_it_as_zero(tmp_path):
+    data = report.load(results(tmp_path))
+    del data["conformance"]["manyan"]["counts"]["out of memory"]
+    assert report.conformance(data["conformance"]["manyan"])["counts"]["out of memory"] == 0
+
+
 def test_tlc_is_scored_on_the_disputes_settled_against_it(tmp_path):
     data = report.load(results(tmp_path))
     assert report.tlc_conformance(data["conformance"]) == {"total": 1000, "defects": 1, "per_1k": 1.0, "unresolved_per_1k": 0.0}

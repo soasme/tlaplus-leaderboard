@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from .outcome import GROUP_OF, GROUPS, tally
+from .outcome import GROUP_OF, GROUPS, OUTCOMES, tally
 
 
 def load(results: Path) -> dict:
@@ -29,7 +29,8 @@ def groups(counts: dict[str, int]) -> dict[str, int]:
 
 def conformance(data: dict) -> dict:
     """Shares of each outcome group, and the disputes per 1,000 modules by how they were settled."""
-    counts, judgments = data["counts"], data["judgments"]
+    counts = {**dict.fromkeys(OUTCOMES, 0), **data["counts"]}  # results older than an outcome lack it
+    judgments = data["judgments"]
     total = sum(counts.values())
     g = groups(counts)
     return {
