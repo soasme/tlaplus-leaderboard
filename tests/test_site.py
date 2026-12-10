@@ -87,7 +87,7 @@ def test_examples_scores_each_checker_on_its_own(tmp_path):
     data = report.load(results(tmp_path))
     s = report.examples(data["examples"]["manyan"])
     assert (s["total"], s["solved"], s["groups"]["disputed"]) == (3, 2, 1)
-    assert (s["par2"], s["seconds"], s["rss_mb"]) == ((0.5 + 600 + 1.0) / 3, 1.5, 75)
+    assert (s["median_seconds"], s["seconds"], s["rss_mb"]) == (0.75, 1.5, 75)
 
 
 def test_tlc_is_scored_on_the_disputes_settled_against_it(tmp_path):
@@ -99,7 +99,7 @@ def test_site_shows_every_track(tmp_path):
     out = tmp_path / "site"
     site.build(results(tmp_path), out, load())
     home = (out / "index.html").read_text()
-    assert "1.00" in home and "200.5" in home and "vs TLC" not in home  # defects per 1k, PAR-2, no ratios
+    assert "1.00" in home and "0.75" in home and "vs TLC" not in home  # defects per 1k, median time, no ratios
     assert "<svg" in home and "data-tip=" in home
     page = (out / "checkers" / "manyan" / "index.html").read_text()
     assert "MODULE FuzzInput" in page and "<code>x&#x27;</code>" in page and "manyan-001.md" in page

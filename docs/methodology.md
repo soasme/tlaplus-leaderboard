@@ -116,13 +116,14 @@ Each checker is timed on its own: no number is a ratio to another checker,
 TLC included. Each checker runs every model of the real-specs track in its own
 job, with one worker.
 
-- *PAR-2* is the mean wall-clock time per model, and a model on which the
-  checker does not reach the recorded result counts as twice the timeout, as
-  in the SAT competitions. It is the time that stays comparable between
-  checkers that solve different models.
-- *Time solved* is the total time of the models the checker solves.
-- *Memory* is the median peak resident memory over the models it solves.
-  TLC's includes the JVM's.
+- *Time* is the median wall-clock time over the models the checker solves,
+  that is, reaches the recorded result on within the timeout.
+- *Memory* is the median peak resident memory over the same models. TLC's
+  includes the JVM's.
+- *Total time* is the time of all the models it solves together.
+
+Checkers that solve different models are timed on different models, so the
+performance page also gives every model's time for every checker.
 
 GitHub's hosted runners are shared machines, and each checker runs on a
 different one. Times vary from run to run by a few percent, and small models

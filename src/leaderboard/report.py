@@ -62,8 +62,7 @@ def examples(data: dict) -> dict:
         "counts": counts,
         "groups": groups(counts),
         "solved": len(solved),
-        # PAR-2, as in the SAT competitions: a model not solved costs twice the timeout.
-        "par2": sum(r["seconds"] if r["outcome"] == "agree" else 2 * data["timeout"] for r in runs) / len(runs) if runs else 0,
+        "median_seconds": median([r["seconds"] for r in solved]) if solved else None,
         "seconds": sum(r["seconds"] for r in solved),
         "rss_mb": median([r["rss_mb"] for r in solved]) if solved else None,
     }

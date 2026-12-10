@@ -73,7 +73,7 @@ def judgment_parts(judgments: dict[str, int]) -> dict[str, int]:
 def scores(c: Checker, data: dict) -> dict:
     """A checker's own numbers, None where it was not measured."""
     conf, ex = data["conformance"], data["examples"]
-    out: dict[str, float | None] = dict.fromkeys(("defects", "unresolved", "unsupported", "solved", "total", "par2", "rss_mb"))
+    out: dict[str, float | None] = dict.fromkeys(("defects", "unresolved", "unsupported", "solved", "total", "time", "rss_mb"))
     if c.id == "tlc" and (t := report.tlc_conformance(conf)):
         out.update(defects=t["per_1k"], unresolved=t["unresolved_per_1k"])
     elif c.id in conf:
@@ -83,7 +83,7 @@ def scores(c: Checker, data: dict) -> dict:
         )
     if c.id in ex:
         s = report.examples(ex[c.id])
-        out.update(solved=s["solved"], total=s["total"], par2=s["par2"], rss_mb=s["rss_mb"])
+        out.update(solved=s["solved"], total=s["total"], time=s["median_seconds"], rss_mb=s["rss_mb"])
     return out
 
 
@@ -122,7 +122,7 @@ def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
             + number(m["unresolved"], ".2f")
             + (td("—", "") if m["unsupported"] is None else td(pct(m["unsupported"]), m["unsupported"]))
             + solved
-            + number(m["par2"], ".1f")
+            + number(m["time"], ".2f")
             + number(m["rss_mb"], ".0f")
             + td(f["open"], f["open"])
         )
@@ -132,7 +132,7 @@ def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
         "Unresolved / 1k",
         "Unsupported",
         "Recorded results",
-        "PAR-2 (s)",
+        "Time (s)",
         "Memory (MB)",
         "Open findings",
     ]
@@ -160,9 +160,9 @@ def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
             ),
             "Higher is better.",
         ) + charts.figure(
-            "PAR-2 time on tlaplus/Examples",
-            charts.bars([(n, m["par2"], "—" if m["par2"] is None else f"{m['par2']:.1f} s") for n, m in shown], "PAR-2"),
-            "Mean seconds per model; a model not solved costs twice the timeout. Lower is better.",
+            "Median time per tlaplus/Examples model solved",
+            charts.bars([(n, m["time"], "—" if m["time"] is None else f"{m['time']:.2f} s") for n, m in shown], "Time"),
+            "Wall-clock seconds. Lower is better.",
         )
     body = (
         f'<p class="lead">{e(theme.TAGLINE)}</p>'
@@ -173,8 +173,8 @@ def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
         "<li><b>Unresolved / 1k</b>: disputes the checker is part of and no one has judged yet.</li>"
         "<li><b>Unsupported</b>: the share of generated modules it cannot parse.</li>"
         "<li><b>Recorded results</b>: tlaplus/Examples models on which it reaches the result Examples records.</li>"
-        "<li><b>PAR-2</b> and <b>Memory</b>: its mean time per Examples model, a model not solved counting twice "
-        "the timeout, and its median peak memory on the models it solves.</li></ul>"
+        "<li><b>Time</b> and <b>Memory</b>: its median wall-clock time and peak memory over the Examples models "
+        "it solves.</li></ul>"
         + table(head, rows)
         + f'<p class="muted">{stamps(data)} Rows are ordered by defects, then unresolved disputes; click a column '
         'to sort by it. <a href="{ROOT}methodology/index.html">How it is measured</a>.</p>' + charts_html
@@ -325,17 +325,17 @@ def performance_page(checkers: dict[str, Checker], data: dict) -> str:
     ex = data["examples"]
     if not ex:
         return "<p>No run yet.</p>"
-    rows, par2, memory = [], [], []
+    rows, times, memory = [], [], []
     for id, d in ex.items():
         s, name = report.examples(d), checkers[id].name
         rows.append(
             name_cell(checkers[id])
             + td(f"{s['solved']}/{s['total']}", s["solved"])
-            + td(f"{s['par2']:.1f}", s["par2"])
+            + number(s["median_seconds"], ".2f")
             + td(f"{s['seconds']:.1f}", s["seconds"])
             + number(s["rss_mb"], ".0f")
         )
-        par2.append((name, s["par2"], f"{s['par2']:.1f} s"))
+        times.append((name, s["median_seconds"], "—" if s["median_seconds"] is None else f"{s['median_seconds']:.2f} s"))
         memory.append((name, s["rss_mb"], "—" if s["rss_mb"] is None else f"{s['rss_mb']:.0f} MB"))
 
     def cell(r: dict) -> str:
@@ -350,9 +350,9 @@ def performance_page(checkers: dict[str, Checker], data: dict) -> str:
         "runners vary by a few percent between runs, and on small models they mostly measure startup, which for "
         "TLC includes starting the JVM.</p>"
         + charts.figure(
-            "PAR-2 time",
-            charts.bars(par2, "PAR-2"),
-            "Mean seconds per model; a model not solved costs twice the timeout. Lower is better.",
+            "Median time per model solved",
+            charts.bars(times, "Time"),
+            "Wall-clock seconds, median over the models the checker solves. Lower is better.",
         )
         + charts.figure(
             "Median peak memory",
@@ -361,10 +361,11 @@ def performance_page(checkers: dict[str, Checker], data: dict) -> str:
         )
         + '<h2 id="summary">Summary</h2><ul>'
         "<li><b>Solved</b>: models that reach the recorded result in time.</li>"
-        "<li><b>PAR-2</b>: the mean time per model, a model not solved counted as twice the timeout, as in the SAT "
-        "competitions. It is the one time comparable across checkers that solve different models.</li>"
-        "<li><b>Time solved</b>: the total time of the models solved.</li></ul>"
-        + table(["Checker", "Solved", "PAR-2 (s)", "Time solved (s)", "Memory (MB)"], rows)
+        "<li><b>Median time</b> and <b>Memory</b>: the median wall-clock time and peak memory over the models "
+        "solved. Checkers that solve different models are timed on different models; the table below has each "
+        "model's times.</li>"
+        "<li><b>Total time</b>: the time of all the models solved together.</li></ul>"
+        + table(["Checker", "Solved", "Median time (s)", "Total time (s)", "Memory (MB)"], rows)
         + '<h2 id="models">Every model</h2><p>Wall-clock time and peak memory of each run that reaches the recorded result.</p>'
         + examples_matrix(checkers, data, cell)
     )
@@ -461,8 +462,11 @@ def checker_page(c: Checker, data: dict) -> str:
     if ex:
         s = report.examples(ex)
         differ = [r for r in ex["runs"] if r["outcome"] != "agree"]
-        memory = "" if s["rss_mb"] is None else f", median peak memory {s['rss_mb']:.0f} MB"
-        versus = f" PAR-2 {s['par2']:.1f} s{memory}."
+        versus = (
+            ""
+            if s["median_seconds"] is None
+            else (f" On those, a median of {s['median_seconds']:.2f} s and {s['rss_mb']:.0f} MB of peak memory.")
+        )
         out.append(
             f'<h2 id="real-specs">Real specs</h2><p>{s["groups"]["agree"]} of {s["total"]} tlaplus/Examples models reach '
             f"the recorded result.{versus}</p>" + charts.segmented([(c.name, parts(s["groups"]))], GROUP_NAMES, "Outcomes")
