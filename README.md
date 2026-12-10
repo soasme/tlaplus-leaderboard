@@ -12,8 +12,7 @@ It has four tracks:
   Disputes, unsupported features and crashes are counted apart.
 - **Real specs**: the models of [tlaplus/Examples](https://github.com/tlaplus/Examples),
   each checker, TLC included, compared with the results and state counts Examples records.
-- **Performance**: time and memory against TLC, on the same runner, for the models
-  where both reach the recorded result.
+- **Performance**: each checker's own time and memory on those models, TLC included.
 - **Findings**: the defects FuzzTLA filed against each checker, and against TLC and Apalache.
 
 GitHub Actions runs every track each week and publishes the site and its raw results to

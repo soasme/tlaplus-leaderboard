@@ -137,20 +137,13 @@ summary { cursor: pointer; color: var(--fg); }
 .chart-title { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 4px; }
 .chart svg { display: block; overflow: visible; }
 .chart figcaption { font-size: 12.5px; margin-top: 6px; }
-.multiples { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; max-width: 1000px; }
-.multiples .chart { margin: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 8px; font-size: 12.5px; color: var(--muted); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .t-label { fill: var(--text); font-size: 12px; }
 .t-value { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.t-tick { fill: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
-.grid { stroke: var(--line-soft); stroke-width: 1; }
-.axis-one { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .mark { cursor: default; outline: none; }
 .mark:hover, .mark:focus { opacity: 0.72; }
-.hit { fill: transparent; }
-.dot { stroke: var(--bg); stroke-width: 1; }
 .g-agree, .s-1 { fill: var(--series-1); background: var(--series-1); }
 .g-unsupported, .s-2 { fill: var(--series-2); background: var(--series-2); }
 .g-failed, .s-3 { fill: var(--series-3); background: var(--series-3); }

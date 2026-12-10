@@ -1,11 +1,9 @@
 """The real-specs track: check tlaplus/Examples' models and time them.
 
 Each exhaustive-search model whose manifest records its result runs once with
-the checker and once with TLC, on the same machine. Each is compared with the
-result the manifest records, and the distinct states when it records them: what
-the spec's authors and Examples' CI expect, though a checker computed it too.
-TLC's time and memory are the baseline of the checker's, on the models where
-both reach the recorded result.
+the checker, TLC being one checker like the others. Each run is compared with
+the result the manifest records, and the distinct states when it records them:
+what the spec's authors and Examples' CI expect.
 """
 
 from __future__ import annotations
@@ -158,7 +156,6 @@ def check(
 
 def run(
     checker: Checker,
-    tlc: Checker,
     examples: Path,
     libraries: list[Path],
     tools: dict[str, str],
@@ -168,14 +165,13 @@ def run(
     max_runtime: str,
     only: str = "",
 ) -> Path:
-    """Check every model with the checker and, on the same machine, with TLC, whose times are the baseline."""
+    """Check every model with the checker, timing each run."""
     chosen = models(examples, max_runtime, only)
-    runs: dict[str, list[Run]] = {checker.id: [], "tlc": []}
+    runs = []
     for i, model in enumerate(chosen, 1):
-        for c in {checker.id: checker, "tlc": tlc}.values():
-            result = check(c, model, examples, libraries, tools, workers, timeout)
-            runs[c.id].append(result)
-            print(f"[{i}/{len(chosen)}] {c.name} {result.model}: {result.outcome} in {result.seconds:.2f} s", flush=True)
+        result = check(checker, model, examples, libraries, tools, workers, timeout)
+        runs.append(result)
+        print(f"[{i}/{len(chosen)}] {result.model}: {result.outcome} in {result.seconds:.2f} s", flush=True)
     path = RESULTS / "examples" / f"{checker.id}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
@@ -190,8 +186,7 @@ def run(
                 "timeout": timeout,
                 "max_runtime": max_runtime,
                 "expected": {m.path.removeprefix("specifications/").removesuffix(".cfg"): [m.expected, m.states] for m in chosen},
-                "runs": [asdict(r) for r in runs[checker.id]],
-                "tlc": [asdict(r) for r in runs["tlc"]],
+                "runs": [asdict(r) for r in runs],
             },
             indent=1,
         )

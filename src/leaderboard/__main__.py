@@ -56,7 +56,6 @@ def main() -> None:
         print(
             examples.run(
                 checkers[args.checker],
-                checkers["tlc"],
                 args.examples.resolve(),
                 [library.resolve() for library in args.library],
                 tools,

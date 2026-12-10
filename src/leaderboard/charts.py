@@ -8,7 +8,6 @@ every chart sits beside a table with the same numbers.
 from __future__ import annotations
 
 import html
-import math
 
 e = html.escape
 WIDTH = 640
@@ -87,90 +86,20 @@ def counts(rows: list[tuple[str, dict[str, int]]], names: dict[str, str], label:
     return _svg(len(rows) * ROW + 6, "".join(body), label)
 
 
-def ratios(rows: list[tuple[str, float | None, str]], label: str, better: str) -> str:
-    """Ratios to TLC on a log scale around 1×: a bar from 1× to each value.
-
-    `better` is "right" when above 1× is better (speed) and "left" when below is (memory).
-    """
-    values = [v for _, v, _ in rows if v]
-    if not values:
-        return ""
-    lo = 10 ** math.floor(math.log10(min(values + [1.0])))
-    hi = 10 ** math.ceil(math.log10(max(values + [1.0])))
-    if lo == hi:
-        hi *= 10
-    span = WIDTH - LABEL - 70
-
-    def x(v: float) -> float:
-        return LABEL + span * (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo))
-
-    top = 24
+def bars(rows: list[tuple[str, float | None, str]], label: str) -> str:
+    """One bar per row from zero, its formatted value printed at its end; a row without a value is left out."""
+    rows = [r for r in rows if r[1] is not None]
+    top = max((v for _, v, _ in rows if v), default=0) or 1
+    span = WIDTH - LABEL - 72
     body = []
-    decade = lo
-    while decade <= hi * 1.0001:
-        gx = x(decade)
-        cls = "axis-one" if abs(decade - 1) < 1e-9 else "grid"
-        body.append(f'<line class="{cls}" x1="{gx:.1f}" x2="{gx:.1f}" y1="{top - 6}" y2="{top + len(rows) * ROW - 8}"/>')
-        tick = f"{decade:g}×"
-        body.append(f'<text class="t-tick" x="{gx:.1f}" y="10" text-anchor="middle">{tick}</text>')
-        decade *= 10
-    for i, (row, v, note) in enumerate(rows):
-        y = top + i * ROW
+    for i, (row, v, text) in enumerate(rows):
+        y = 8 + i * ROW
         body.append(_name(y + 6, row))
-        if not v:
-            body.append(f'<text class="t-value" x="{x(1) + 6:.1f}" y="{y + 6}" dominant-baseline="middle">—</text>')
-            continue
-        x0, x1 = sorted((x(1), x(v)))
-        tip = f"{row}: {v:.2f}× TLC{f' ({note})' if note else ''}"
-        body.append(
-            f'<rect class="s-1 mark" x="{x0:.1f}" y="{y}" width="{max(x1 - x0, 2):.1f}" height="12" rx="3" '
-            f'tabindex="0" data-tip="{e(tip)}"/>'
-        )
-        tx, anchor = (x1 + 6, "start") if v >= 1 else (x0 - 6, "end")
-        body.append(
-            f'<text class="t-value" x="{tx:.1f}" y="{y + 6}" text-anchor="{anchor}" dominant-baseline="middle">{v:.2f}×</text>'
-        )
-    side = "right of 1× is faster" if better == "right" else "left of 1× uses less"
-    return _svg(top + len(rows) * ROW, "".join(body), f"{label}; {side}")
-
-
-def scatter(points: list[tuple[float, float, str]], name: str) -> str:
-    """Each model's time with TLC (x) and with the checker (y), both on log scales.
-
-    Below the diagonal, the checker is faster.
-    """
-    size, pad = 300, 40
-    if not points:
-        return ""
-    lo = 10 ** math.floor(math.log10(min(min(p[0], p[1]) for p in points)))
-    hi = 10 ** math.ceil(math.log10(max(max(p[0], p[1]) for p in points)))
-
-    def s(v: float) -> float:
-        return (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) * (size - pad - 8)
-
-    body = []
-    decade = lo
-    while decade <= hi * 1.0001:
-        p = s(decade)
-        body.append(f'<line class="grid" x1="{pad + p:.1f}" x2="{pad + p:.1f}" y1="8" y2="{size - pad}"/>')
-        body.append(f'<line class="grid" x1="{pad}" x2="{size - 8}" y1="{size - pad - p:.1f}" y2="{size - pad - p:.1f}"/>')
-        body.append(f'<text class="t-tick" x="{pad + p:.1f}" y="{size - pad + 14}" text-anchor="middle">{decade:g}</text>')
-        body.append(f'<text class="t-tick" x="{pad - 4}" y="{size - pad - p + 3:.1f}" text-anchor="end">{decade:g}</text>')
-        decade *= 10
-    body.append(f'<line class="axis-one" x1="{pad}" y1="{size - pad}" x2="{size - 8}" y2="8"/>')
-    for tlc, own, model in points:
-        cx, cy = pad + s(tlc), size - pad - s(own)
-        tip = f"{model}: {own:.2f} s, TLC {tlc:.2f} s"
-        body.append(
-            f'<g class="mark" tabindex="0" data-tip="{e(tip)}"><circle class="hit" cx="{cx:.1f}" cy="{cy:.1f}" r="12"/>'
-            f'<circle class="s-1 dot" cx="{cx:.1f}" cy="{cy:.1f}" r="4"/></g>'
-        )
-    body.append(f'<text class="t-label" x="{(size + pad) / 2}" y="{size - 6}" text-anchor="middle">TLC (s)</text>')
-    body.append(
-        f'<text class="t-label" transform="translate(10 {(size - pad) / 2}) rotate(-90)" text-anchor="middle">{e(name)} (s)</text>'
-    )
-    return (
-        f'<figure class="chart small"><div class="chart-title">{e(name)}</div>'
-        f'<svg viewBox="0 0 {size} {size}" width="100%" role="img" aria-label="{e(name)} against TLC, time per model">'
-        f"{''.join(body)}</svg></figure>"
-    )
+        w = span * (v or 0) / top
+        if v:  # a zero draws only its value
+            body.append(
+                f'<rect class="s-1 mark" x="{LABEL}" y="{y}" width="{max(w, 2):.1f}" height="12" rx="3" '
+                f'tabindex="0" data-tip="{e(f"{row}: {text}")}"/>'
+            )
+        body.append(f'<text class="t-value" x="{LABEL + w + 6:.1f}" y="{y + 6}" dominant-baseline="middle">{e(text)}</text>')
+    return _svg(len(rows) * ROW + 6, "".join(body), label)

@@ -53,10 +53,6 @@ def name_cell(c: Checker) -> str:
     return f'<td><a href="{{ROOT}}checkers/{c.id}/index.html">{e(c.name)}</a></td>'
 
 
-def times(x: float | None) -> str:
-    return "—" if x is None else f"{x:.2f}×"
-
-
 def model_name(path: str) -> str:
     spec = e(path.rsplit("/", 1)[0])
     return f'<a href="https://github.com/tlaplus/Examples/tree/master/specifications/{spec}">{e(path).replace("/", "/<wbr>")}</a>'
@@ -74,88 +70,114 @@ def judgment_parts(judgments: dict[str, int]) -> dict[str, int]:
 # Pages
 
 
-def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
+def scores(c: Checker, data: dict) -> dict:
+    """A checker's own numbers, None where it was not measured."""
     conf, ex = data["conformance"], data["examples"]
-    tlc = report.tlc_conformance(conf)
-    ranked, pending = [], []
+    out: dict[str, float | None] = dict.fromkeys(("defects", "unresolved", "unsupported", "solved", "total", "par2", "rss_mb"))
+    if c.id == "tlc" and (t := report.tlc_conformance(conf)):
+        out.update(defects=t["per_1k"], unresolved=t["unresolved_per_1k"])
+    elif c.id in conf:
+        s = report.conformance(conf[c.id])
+        out.update(
+            defects=s["per_1k"]["checker defect"], unresolved=s["per_1k"]["unresolved"], unsupported=s["share"]["unsupported"]
+        )
+    if c.id in ex:
+        s = report.examples(ex[c.id])
+        out.update(solved=s["solved"], total=s["total"], par2=s["par2"], rss_mb=s["rss_mb"])
+    return out
+
+
+def number(x: float | None, fmt: str) -> str:
+    return td("—", "") if x is None else td(format(x, fmt), x)
+
+
+def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
+    measured, pending = [], []
     for c in checkers.values():
-        f = report.findings(data["findings"], c.findings)
-        if not (c.id in conf or c.id in ex or c.run):
+        if c.id in data["conformance"] or c.id in data["examples"] or c.run:
+            measured.append((c, scores(c, data)))
+        else:
+            f = report.findings(data["findings"], c.findings)
             pending.append(
                 name_cell(c)
                 + td(e(c.language), None, "")
                 + f'<td><a href="{e(c.repo)}">{e(c.repo.removeprefix("https://github.com/"))}</a></td>'
                 + td(f["open"], f["open"])
             )
-            continue
-        if c.id == "tlc" and tlc:
-            cells = td("—", "") + td(f"{tlc['per_1k']:.2f}", tlc["per_1k"]) + td("—", "") + td("—", "")
-            key = (tlc["per_1k"], 0.0)
-        elif c.id in conf:
-            s = report.conformance(conf[c.id])
-            defects, unresolved = s["per_1k"]["checker defect"], s["per_1k"]["unresolved"]
-            cells = (
-                td(pct(s["share"]["agree"]), s["share"]["agree"])
-                + td(f"{defects:.2f}", defects)
-                + td(f"{unresolved:.2f}", unresolved)
-                + td(pct(s["share"]["unsupported"]), s["share"]["unsupported"])
-            )
-            key = (defects, unresolved)
-        else:
-            cells = td("—", "") * 4
-            key = (float("inf"), float("inf"))
-        if c.id in ex:
-            s = report.examples(ex[c.id])
-            speed = "baseline" if c.id == "tlc" else times(s["speedup"])
-            cells += td(f"{s['groups']['agree']}/{s['total']}", s["groups"]["agree"] / (s["total"] or 1))
-            cells += td(speed, s["speedup"] or "")
-        else:
-            cells += td("—", "") * 2
-        cells += td(f["open"], f["open"])
-        ranked.append((key, c.name.lower(), name_cell(c) + cells))
-    rows = [r for *_, r in sorted(ranked)]
+    inf = float("inf")
+    measured.sort(
+        key=lambda m: (
+            m[1]["defects"] if m[1]["defects"] is not None else inf,
+            m[1]["unresolved"] if m[1]["unresolved"] is not None else inf,
+            m[0].name.lower(),
+        )
+    )
+    rows = []
+    for c, m in measured:
+        f = report.findings(data["findings"], c.findings)
+        solved = td("—", "") if m["total"] is None else td(f"{m['solved']}/{m['total']}", m["solved"] / (m["total"] or 1))
+        rows.append(
+            name_cell(c)
+            + number(m["defects"], ".2f")
+            + number(m["unresolved"], ".2f")
+            + (td("—", "") if m["unsupported"] is None else td(pct(m["unsupported"]), m["unsupported"]))
+            + solved
+            + number(m["par2"], ".1f")
+            + number(m["rss_mb"], ".0f")
+            + td(f["open"], f["open"])
+        )
     head = [
         "Checker",
-        "Agrees",
         "Defects / 1k",
         "Unresolved / 1k",
         "Unsupported",
         "Recorded results",
-        "Speed vs TLC",
+        "PAR-2 (s)",
+        "Memory (MB)",
         "Open findings",
     ]
+    shown = [(c.name, m) for c, m in measured]
     charts_html = ""
-    if conf:
-        charts_html = charts.figure(
-            "Conformance: how each checker's verdicts compare with TLC's",
-            charts.segmented(
-                [(checkers[id].name, parts(report.conformance(c)["groups"])) for id, c in conf.items()],
-                GROUP_NAMES,
-                "Share of generated modules per outcome",
+    if data["conformance"]:
+        charts_html += charts.figure(
+            "Confirmed defects per 1,000 generated modules",
+            charts.bars([(n, m["defects"], "—" if m["defects"] is None else f"{m['defects']:.2f}") for n, m in shown], "Defects"),
+            "Disputes settled against the checker by a FuzzTLA finding. Lower is better.",
+        )
+    if data["examples"]:
+        charts_html += charts.figure(
+            "tlaplus/Examples models that reach the recorded result",
+            charts.bars(
+                [
+                    (
+                        n,
+                        m["solved"] / m["total"] if m["total"] else None,
+                        "—" if m["total"] is None else f"{m['solved']} of {m['total']}",
+                    )
+                    for n, m in shown
+                ],
+                "Recorded results",
             ),
-            "Share of FuzzTLA's generated modules; the number is the share that agree. A dispute is not a defect "
-            "until it is settled.",
-            charts.legend(GROUP_NAMES),
+            "Higher is better.",
         ) + charts.figure(
-            "Disputes, by how they were settled",
-            charts.counts(
-                [(checkers[id].name, judgment_parts(c["judgments"])) for id, c in conf.items()], JUDGMENT_NAMES, "Disputes"
-            ),
-            "Modules on which the checker and TLC disagree, settled by a FuzzTLA finding or conformance document.",
-            charts.legend(JUDGMENT_NAMES),
+            "PAR-2 time on tlaplus/Examples",
+            charts.bars([(n, m["par2"], "—" if m["par2"] is None else f"{m['par2']:.1f} s") for n, m in shown], "PAR-2"),
+            "Mean seconds per model; a model not solved costs twice the timeout. Lower is better.",
         )
     body = (
         f'<p class="lead">{e(theme.TAGLINE)}</p>'
-        "<p>No checker is the oracle, TLC included. Where two checkers disagree, the module is a <b>dispute</b>. "
-        "It counts against a checker only when it is settled against TLA⁺'s semantics, by a "
-        '<a href="{ROOT}findings/index.html">finding</a> that FuzzTLA filed against that checker. '
-        "<b>Defects / 1k</b> counts those per 1,000 generated modules; TLC's row counts the disputes settled "
-        "against TLC. <b>Unresolved</b> disputes are not settled yet. <b>Recorded results</b> counts the "
-        "tlaplus/Examples models whose recorded result a checker reaches.</p>"
-        + charts_html
+        "<p>Every checker, TLC included, gets its own report; no number is a ratio to another checker, and no "
+        "checker is the oracle. Where two checkers disagree, the module is a <b>dispute</b>, and it counts against "
+        'one only when it is settled against TLA⁺\'s semantics by a <a href="{ROOT}findings/index.html">finding</a>.</p><ul>'
+        "<li><b>Defects / 1k</b>: disputes settled against the checker, per 1,000 generated modules.</li>"
+        "<li><b>Unresolved / 1k</b>: disputes the checker is part of and no one has judged yet.</li>"
+        "<li><b>Unsupported</b>: the share of generated modules it cannot parse.</li>"
+        "<li><b>Recorded results</b>: tlaplus/Examples models on which it reaches the result Examples records.</li>"
+        "<li><b>PAR-2</b> and <b>Memory</b>: its mean time per Examples model, a model not solved counting twice "
+        "the timeout, and its median peak memory on the models it solves.</li></ul>"
         + table(head, rows)
         + f'<p class="muted">{stamps(data)} Rows are ordered by defects, then unresolved disputes; click a column '
-        'to sort by it. <a href="{ROOT}methodology/index.html">How it is measured</a>.</p>'
+        'to sort by it. <a href="{ROOT}methodology/index.html">How it is measured</a>.</p>' + charts_html
     )
     if pending:
         body += (
@@ -300,69 +322,49 @@ def real_specs_page(checkers: dict[str, Checker], data: dict) -> str:
 
 
 def performance_page(checkers: dict[str, Checker], data: dict) -> str:
-    if not data["examples"]:
+    ex = data["examples"]
+    if not ex:
         return "<p>No run yet.</p>"
-    rows, speed, speed_long, memory, scatters = [], [], [], [], []
-    for id, d in data["examples"].items():
-        if id == "tlc":
-            continue
+    rows, par2, memory = [], [], []
+    for id, d in ex.items():
         s, name = report.examples(d), checkers[id].name
         rows.append(
             name_cell(checkers[id])
-            + td(s["groups"]["agree"], s["groups"]["agree"])
-            + td(s["both"], s["both"])
-            + td(times(s["speedup"]), s["speedup"] or "")
-            + td(f'{times(s["speedup_long"])} <span class="muted">on {s["long"]}</span>', s["speedup_long"] or "")
-            + td(times(s["memory"]), s["memory"] or "")
+            + td(f"{s['solved']}/{s['total']}", s["solved"])
             + td(f"{s['par2']:.1f}", s["par2"])
+            + td(f"{s['seconds']:.1f}", s["seconds"])
+            + number(s["rss_mb"], ".0f")
         )
-        speed.append((name, s["speedup"], f"{s['both']} models"))
-        speed_long.append((name, s["speedup_long"], f"{s['long']} models"))
-        memory.append((name, s["memory"], f"{s['both']} models"))
-        tlc = {r["model"]: r for r in d["tlc"]}
-        points = [
-            (tlc[r["model"]]["seconds"], r["seconds"], r["model"])
-            for r in d["runs"]
-            if r["outcome"] == "agree"
-            and tlc[r["model"]]["outcome"] == "agree"
-            and min(r["seconds"], tlc[r["model"]]["seconds"]) > 0
-        ]
-        scatters.append(charts.scatter(points, name))
+        par2.append((name, s["par2"], f"{s['par2']:.1f} s"))
+        memory.append((name, s["rss_mb"], "—" if s["rss_mb"] is None else f"{s['rss_mb']:.0f} MB"))
 
     def cell(r: dict) -> str:
         if r["outcome"] != "agree":
             return td(f'<span class="muted">{e(r["outcome"])}</span>', "")
         return td(f'{r["seconds"]:.2f} s <span class="muted">{r["rss_mb"]:.0f} MB</span>', r["seconds"])
 
-    machines = sorted({d["machine"] for d in data["examples"].values()})
+    machines = sorted({d["machine"] for d in ex.values()})
     return (
-        '<p class="lead">Time and memory on tlaplus/Examples against TLC, run one after the other on the same '
-        "runner, on the models where both reach the recorded result.</p>"
-        "<p>TLC is the baseline because it is the implementation people compare with, not because it is right. "
-        f"Measured on {e(', '.join(machines))}. Times on shared runners vary by a few percent between runs.</p>"
+        '<p class="lead">Each checker\'s own time and memory on tlaplus/Examples, TLC included.</p>'
+        f"<p>Each checker runs in its own job, on {e(', '.join(machines))}, with one worker. Times on shared "
+        "runners vary by a few percent between runs, and on small models they mostly measure startup, which for "
+        "TLC includes starting the JVM.</p>"
         + charts.figure(
-            "Speed vs TLC, all compared models",
-            charts.ratios(speed, "Speed vs TLC", "right"),
-            "Geometric mean of TLC's time over the checker's; right of 1× is faster than TLC.",
+            "PAR-2 time",
+            charts.bars(par2, "PAR-2"),
+            "Mean seconds per model; a model not solved costs twice the timeout. Lower is better.",
         )
         + charts.figure(
-            "Speed vs TLC, models that take TLC 1 s or more",
-            charts.ratios(speed_long, "Speed vs TLC on longer models", "right"),
-            "On smaller models the time mostly measures startup, and TLC's includes starting the JVM.",
+            "Median peak memory",
+            charts.bars(memory, "Memory"),
+            "Peak resident memory, median over the models the checker solves. TLC's includes the JVM's.",
         )
-        + charts.figure(
-            "Peak memory vs TLC",
-            charts.ratios(memory, "Memory vs TLC", "left"),
-            "Geometric mean of the checker's peak resident memory over TLC's; left of 1× uses less. TLC's includes the JVM's.",
-        )
-        + '<h2 id="per-model">Time per model</h2><p>Each dot is a model both solve, on log scales; below the diagonal '
-        "the checker is faster. Hover or focus a dot for its model.</p>"
-        + f'<div class="multiples">{"".join(scatters)}</div>'
         + '<h2 id="summary">Summary</h2><ul>'
-        "<li><b>Solved</b>: models that reach the recorded result in time. <b>Compared</b>: those TLC solves too.</li>"
+        "<li><b>Solved</b>: models that reach the recorded result in time.</li>"
         "<li><b>PAR-2</b>: the mean time per model, a model not solved counted as twice the timeout, as in the SAT "
-        "competitions. Lower is better.</li></ul>"
-        + table(["Checker", "Solved", "Compared", "Speed vs TLC", "TLC ≥ 1 s", "Memory vs TLC", "PAR-2 (s)"], rows)
+        "competitions. It is the one time comparable across checkers that solve different models.</li>"
+        "<li><b>Time solved</b>: the total time of the models solved.</li></ul>"
+        + table(["Checker", "Solved", "PAR-2 (s)", "Time solved (s)", "Memory (MB)"], rows)
         + '<h2 id="models">Every model</h2><p>Wall-clock time and peak memory of each run that reaches the recorded result.</p>'
         + examples_matrix(checkers, data, cell)
     )
@@ -443,11 +445,8 @@ def checker_page(c: Checker, data: dict) -> str:
     if ex:
         s = report.examples(ex)
         differ = [r for r in ex["runs"] if r["outcome"] != "agree"]
-        versus = (
-            ""
-            if c.id == "tlc"
-            else f" {times(s['speedup'])} TLC's speed and {times(s['memory'])} its memory on the {s['both']} both solve."
-        )
+        memory = "" if s["rss_mb"] is None else f", median peak memory {s['rss_mb']:.0f} MB"
+        versus = f" PAR-2 {s['par2']:.1f} s{memory}."
         out.append(
             f'<h2 id="real-specs">Real specs</h2><p>{s["groups"]["agree"]} of {s["total"]} tlaplus/Examples models reach '
             f"the recorded result.{versus}</p>" + charts.segmented([(c.name, parts(s["groups"]))], GROUP_NAMES, "Outcomes")
@@ -504,7 +503,7 @@ def build(results: Path, out: Path, checkers: dict[str, Checker]) -> None:
             "performance",
             "Performance",
             "Tracks",
-            "Time and memory against TLC where both reach the recorded result.",
+            "Each checker's own time and memory on tlaplus/Examples.",
             performance_page(checkers, data),
         ),
         page("findings", "Findings", "Tracks", "Confirmed defects FuzzTLA filed, per checker.", findings_page(checkers, data)),

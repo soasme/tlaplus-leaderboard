@@ -100,10 +100,10 @@ one minute on Examples' CI. Models that need TLC's action composition flag are
 left out, and so are the models in `SKIP` (`examples.py`), which need a setup
 Examples' CI gives them, such as a trace file another workflow writes. Each
 checker, TLC included, is compared with the result the manifest records, and
-the distinct states when it records them. Every job runs TLC beside its
-checker; TLC's own row is the first job's run. That result is what the spec's
+the distinct states when it records them. That result is what the spec's
 authors expect and what TLC reached in Examples' CI, so a difference is a
-dispute, not a verdict on either side. Each model runs with one
+dispute, not a verdict on either side. Each checker, TLC included, runs in a
+job of its own. Each model runs with one
 worker, killed after 300 seconds. The CommunityModules and TLAPS modules are
 placed beside the spec, unless the spec has a module of that name. TLC also
 gets the CommunityModules jar on its class path, as Examples' CI gives it.
@@ -112,20 +112,21 @@ Each checker's command enables what TLC allows by default, such as Manyan's
 
 ## Performance
 
-The checker and TLC run the same models one after the other, in the same job
-on the same runner. A model counts only if both reach its recorded result. TLC
-is the baseline because it is the implementation people compare with, not
-because it is right. *Speed vs TLC* is the
-geometric mean of TLC's wall-clock time divided by the checker's, and
-*Memory vs TLC* the geometric mean of the checker's peak resident memory
-divided by TLC's. TLC's memory includes the JVM's. On small models the time
-mostly measures startup, so the performance page also gives the speed on the
-models that take TLC at least a second. *PAR-2* is the mean time per
-model, and a model on which the checker does not reach the recorded result counts
-as twice the timeout.
+Each checker is timed on its own: no number is a ratio to another checker,
+TLC included. Each checker runs every model of the real-specs track in its own
+job, with one worker.
 
-GitHub's hosted runners are shared machines. Their times vary from run to run
-by a few percent, and small models mostly measure startup time. Treat
+- *PAR-2* is the mean wall-clock time per model, and a model on which the
+  checker does not reach the recorded result counts as twice the timeout, as
+  in the SAT competitions. It is the time that stays comparable between
+  checkers that solve different models.
+- *Time solved* is the total time of the models the checker solves.
+- *Memory* is the median peak resident memory over the models it solves.
+  TLC's includes the JVM's.
+
+GitHub's hosted runners are shared machines, and each checker runs on a
+different one. Times vary from run to run by a few percent, and small models
+mostly measure startup, which for TLC includes starting the JVM. Treat
 differences of less than about 20% as noise.
 
 ## Running it yourself
@@ -135,7 +136,7 @@ toolchain of the checker (cargo, a C compiler, or Zig).
 
 ```sh
 make conformance CHECKER=manyan ENTRIES=1000   # FuzzTLA campaign
-make examples CHECKER=manyan                   # tlaplus/Examples, with TLC
+make examples CHECKER=manyan                   # tlaplus/Examples
 make findings                                  # FuzzTLA's findings
 make site                                      # the site, into .obj/site
 ```
@@ -157,9 +158,8 @@ pass or fail.
 
 ## Charts
 
-Every chart sits beside a table with the same numbers. Ratios to TLC are
-drawn on log scales, so that 2× faster and 2× slower are the same distance
-from 1×.
+Every chart sits beside a table with the same numbers, and draws one number
+per checker, on a scale that starts at zero.
 
 ## Limits
 

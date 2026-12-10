@@ -44,23 +44,26 @@ def results(tmp_path):
             }
         )
     )
-    (root / "examples" / "manyan.json").write_text(
-        json.dumps(
-            {
-                "checker": "manyan",
-                "revision": "7d0b682d6bd2",
-                "examples": "ca168055339d",
-                "machine": "Linux x86_64, 4 CPUs",
-                "date": "2026-12-11",
-                "workers": 1,
-                "timeout": 300,
-                "max_runtime": "00:01:00",
-                "expected": {"A/A": ["pass", 3], "B/B": ["violation", None]},
-                "runs": [run("A/A", "agree", 0.5, 50), run("B/B", "violation disputed", 1.0), run("C/C", "agree", 1.0)],
-                "tlc": [run("A/A", "agree", 2.0, 200), run("B/B", "agree", 2.0), run("C/C", "violation disputed", 1.0)],
-            }
+    for checker, runs in {
+        "manyan": [run("A/A", "agree", 0.5, 50), run("B/B", "violation disputed", 1.0), run("C/C", "agree", 1.0)],
+        "tlc": [run("A/A", "agree", 2.0, 200), run("B/B", "agree", 2.0), run("C/C", "violation disputed", 1.0)],
+    }.items():
+        (root / "examples" / f"{checker}.json").write_text(
+            json.dumps(
+                {
+                    "checker": checker,
+                    "revision": "7d0b682d6bd2",
+                    "examples": "ca168055339d",
+                    "machine": "Linux x86_64, 4 CPUs",
+                    "date": "2026-12-11",
+                    "workers": 1,
+                    "timeout": 300,
+                    "max_runtime": "00:01:00",
+                    "expected": {"A/A": ["pass", 3], "B/B": ["violation", None], "C/C": ["pass", 3]},
+                    "runs": runs,
+                }
+            )
         )
-    )
     (root / "findings.json").write_text(
         json.dumps(
             {
@@ -80,23 +83,23 @@ def results(tmp_path):
     return root
 
 
-def test_examples_compares_time_only_where_both_reach_the_recorded_result(tmp_path):
+def test_examples_scores_each_checker_on_its_own(tmp_path):
     data = report.load(results(tmp_path))
     s = report.examples(data["examples"]["manyan"])
-    assert (s["both"], s["speedup"], s["memory"]) == (1, 4.0, 0.25)
-    assert s["total"] == 3 and s["groups"]["disputed"] == 1 and s["par2"] == (0.5 + 600 + 1.0) / 3
+    assert (s["total"], s["solved"], s["groups"]["disputed"]) == (3, 2, 1)
+    assert (s["par2"], s["seconds"], s["rss_mb"]) == ((0.5 + 600 + 1.0) / 3, 1.5, 75)
 
 
 def test_tlc_is_scored_on_the_disputes_settled_against_it(tmp_path):
     data = report.load(results(tmp_path))
-    assert report.tlc_conformance(data["conformance"]) == {"total": 1000, "defects": 1, "per_1k": 1.0}
+    assert report.tlc_conformance(data["conformance"]) == {"total": 1000, "defects": 1, "per_1k": 1.0, "unresolved_per_1k": 0.0}
 
 
 def test_site_shows_every_track(tmp_path):
     out = tmp_path / "site"
     site.build(results(tmp_path), out, load())
     home = (out / "index.html").read_text()
-    assert "99.0%" in home and "1.00" in home and "4.00×" in home  # agreement, defects per 1k, speed
+    assert "1.00" in home and "200.5" in home and "vs TLC" not in home  # defects per 1k, PAR-2, no ratios
     assert "<svg" in home and "data-tip=" in home
     page = (out / "checkers" / "manyan" / "index.html").read_text()
     assert "MODULE FuzzInput" in page and "<code>x&#x27;</code>" in page and "manyan-001.md" in page
