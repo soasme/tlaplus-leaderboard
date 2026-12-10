@@ -1,5 +1,9 @@
 import json
 import stat
+import sys
+from pathlib import Path
+
+import pytest
 
 from leaderboard.examples import check, measure, models
 from leaderboard.registry import Checker
@@ -52,15 +56,22 @@ def test_check_compares_result_and_states(tmp_path):
         '[ -f "$(dirname "$4")/Extra.tla" ] && [ ! -f "$(dirname "$4")/TLC.tla" ] || exit 3\n'
         'echo "20 states generated, 12 distinct states found, 0 states left on queue."\n',
     )
-    run = check(right, model, root, [library], {}, 1, 10)
+    run = check(right, model, root, [library], {}, 1, 10, 8192)
     assert (run.model, run.status, run.states, run.outcome) == ("Clock/Clock", 0, 12, "agree")
     wrong = fake(tmp_path, 'echo "20 states generated, 13 distinct states found, 0 states left on queue."\n')
-    assert check(wrong, model, root, [], {}, 1, 10).outcome == "state count"
-    assert check(fake(tmp_path, "exit 12\n"), model, root, [], {}, 1, 10).outcome == "violation disputed"
+    assert check(wrong, model, root, [], {}, 1, 10, 8192).outcome == "state count"
+    assert check(fake(tmp_path, "exit 12\n"), model, root, [], {}, 1, 10, 8192).outcome == "violation disputed"
 
 
 def test_measure_kills_at_the_timeout(tmp_path):
-    status, seconds, _, _ = measure(["sh", "-c", "sleep 5 & wait"], tmp_path, 0.3)
-    assert status is None and seconds < 3
-    status, _, rss, output = measure(["sh", "-c", "echo hi; exit 7"], tmp_path, 5)
-    assert (status, output) == (7, "hi\n") and rss > 0
+    status, killed, seconds, _, _ = measure(["sh", "-c", "sleep 5 & wait"], tmp_path, 0.3, 8192)
+    assert (status, killed) == (None, "timeout") and seconds < 3
+    status, killed, _, rss, output = measure(["sh", "-c", "echo hi; exit 7"], tmp_path, 5, 8192)
+    assert (status, killed, output) == (7, "", "hi\n") and rss > 0
+
+
+@pytest.mark.skipif(not Path("/proc/self/stat").exists(), reason="the memory cap reads /proc")
+def test_measure_kills_at_the_memory_cap(tmp_path):
+    hog = [sys.executable, "-c", "import time; x = bytearray(200 * 2**20); time.sleep(5)"]
+    status, killed, seconds, _, _ = measure(hog, tmp_path, 10, 100)
+    assert (status, killed) == (None, "out of memory") and seconds < 3

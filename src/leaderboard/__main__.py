@@ -29,6 +29,7 @@ def main() -> None:
     p.add_argument("--library", type=Path, action="append", default=[], help="modules to stage beside each spec")
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--timeout", type=float, default=300, help="seconds per check")
+    p.add_argument("--memory", type=float, default=8192, help="MB of resident memory per check (Linux only)")
     p.add_argument("--max-runtime", default="00:01:00", help="largest runtime Examples records, hh:mm:ss")
     p.add_argument("--only", default="", help="models whose path contains this")
 
@@ -61,6 +62,7 @@ def main() -> None:
                 tools,
                 workers=args.workers,
                 timeout=args.timeout,
+                memory_mb=args.memory,
                 max_runtime=args.max_runtime,
                 only=args.only,
             )

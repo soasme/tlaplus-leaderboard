@@ -42,7 +42,7 @@ the distinct-state count is compared too.
 |---|---|---|
 | agree | agree | the same verdict; for two passes, the same distinct states |
 | unsupported | unsupported | the checker cannot parse the spec |
-| crash, timeout | failed | the checker dies, or runs out of time |
+| crash, timeout, out of memory | failed | the checker dies, runs out of time, or holds more memory than a run is allowed |
 | unconfirmed | failed | the checker exits 1 for every failure (`errors = "nonzero"`), where the other side finds a violation |
 | violation disputed | disputed | one side finds a violation, the other passes |
 | error disputed | disputed | one side reports an error, the other does not |
@@ -104,8 +104,11 @@ the distinct states when it records them. That result is what the spec's
 authors expect and what TLC reached in Examples' CI, so a difference is a
 dispute, not a verdict on either side. Each checker, TLC included, runs in a
 job of its own. Each model runs with one
-worker, killed after 300 seconds. The CommunityModules and TLAPS modules are
-placed beside the spec, unless the spec has a module of that name. TLC also
+worker, killed after 300 seconds or once its processes hold more than 8 GB
+of resident memory, half of a hosted runner's, so that one run cannot take the
+runner and the checker's other results down with it. The memory cap reads
+`/proc`, so it holds on Linux, where CI runs, and not on macOS. The
+CommunityModules and TLAPS modules are placed beside the spec, unless the spec has a module of that name. TLC also
 gets the CommunityModules jar on its class path, as Examples' CI gives it.
 Each checker's command enables what TLC allows by default, such as Manyan's
 `-allow-io` for `IOUtils`.

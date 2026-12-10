@@ -17,7 +17,7 @@ FINDINGS_URL = "https://github.com/tlaplus/model-checker-hardening/blob/main/"
 GROUP_NAMES = {
     "g-agree": "agree",
     "g-unsupported": "unsupported",
-    "g-failed": "crash, timeout or unconfirmed",
+    "g-failed": "crash, timeout, out of memory or unconfirmed",
     "g-disputed": "disputed",
 }
 JUDGMENT_NAMES = {f"j-{i}": j for i, j in enumerate(JUDGMENTS)}
@@ -201,7 +201,8 @@ def outcome_definitions() -> str:
         '<h2 id="outcomes">Outcomes</h2><ul>'
         "<li><b>Agree</b>: the same verdict; for two passes, the same number of distinct states.</li>"
         "<li><b>Unsupported</b>: the checker cannot parse the spec (exit status 150 or 151).</li>"
-        "<li><b>Crash</b> and <b>timeout</b>: the checker died or ran out of time.</li>"
+        "<li><b>Crash</b>, <b>timeout</b> and <b>out of memory</b>: the checker died, ran out of time, or held "
+        "more memory than each run is allowed.</li>"
         "<li><b>Unconfirmed</b>: a checker that exits 1 for every failure did so where the other side finds a violation.</li>"
         "<li><b>Violation disputed</b>: one side finds a violation and the other passes.</li>"
         "<li><b>Error disputed</b>: one side reports an error, such as an evaluation error, and the other does not.</li>"

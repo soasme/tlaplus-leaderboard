@@ -8,6 +8,7 @@ what the spec's authors and Examples' CI expect.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import platform
@@ -92,23 +93,51 @@ def models(examples: Path, max_runtime: str, only: str = "") -> list[Model]:
     return found
 
 
-def measure(command: list[str], cwd: Path, timeout: float) -> tuple[int | None, float, float, str]:
-    """Exit status (None on timeout), wall seconds, peak resident MB, and output."""
+def group_rss_mb(group: int) -> float:
+    """Resident memory of a process group in MB, from /proc; 0 where there is none, as on macOS."""
+    pages = 0
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            fields = stat.read_text().rsplit(")", 1)[1].split()  # from the third field, past the command name
+        except OSError:  # the process is gone
+            continue
+        if int(fields[2]) == group:
+            pages += int(fields[21])
+    return pages * os.sysconf("SC_PAGE_SIZE") / 2**20
+
+
+def measure(command: list[str], cwd: Path, timeout: float, memory_mb: float) -> tuple[int | None, str, float, float, str]:
+    """Exit status, the limit the run was killed at ("" if none), wall seconds, peak resident MB, and output.
+
+    A watchdog kills the run's process group when it outlives `timeout` or holds more than `memory_mb`.
+    """
     with tempfile.TemporaryFile() as out:
         start = time.perf_counter()
         process = subprocess.Popen(command, cwd=cwd, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
-        timer = threading.Timer(timeout, os.killpg, (process.pid, signal.SIGKILL))
-        timer.start()
+        killed, done = [], threading.Event()
+
+        def watch() -> None:
+            while not done.wait(0.2):
+                over = time.perf_counter() - start > timeout
+                limit = "timeout" if over else "out of memory" if group_rss_mb(process.pid) > memory_mb else ""
+                if limit:
+                    killed.append(limit)
+                    with contextlib.suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                    return
+
+        watchdog = threading.Thread(target=watch)
+        watchdog.start()
         _, wait_status, usage = os.wait4(process.pid, 0)
         seconds = time.perf_counter() - start
-        timed_out = not timer.is_alive()
-        timer.cancel()
-        process.returncode = os.waitstatus_to_exitcode(wait_status)
+        done.set()
+        watchdog.join()
         out.seek(0)
         output = out.read().decode(errors="replace")
     # ru_maxrss is in kilobytes on Linux and bytes on macOS.
     rss_mb = usage.ru_maxrss / (2**20 if platform.system() == "Darwin" else 2**10)
-    return (None if timed_out else process.returncode), seconds, rss_mb, output
+    status = None if killed else os.waitstatus_to_exitcode(wait_status)
+    return status, "".join(killed), seconds, rss_mb, output
 
 
 def stage(examples: Path, model: Model, libraries: list[Path], directory: Path) -> None:
@@ -127,6 +156,7 @@ def check(
     tools: dict[str, str],
     workers: int,
     timeout: float,
+    memory_mb: float,
 ) -> Run:
     """Check one model; `tools` fills the command's other placeholders, such as {tla2tools}."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -139,10 +169,10 @@ def check(
             workers=str(workers),
             **tools,
         )
-        status, seconds, rss_mb, output = measure(command, directory, timeout)
+        status, killed, seconds, rss_mb, output = measure(command, directory, timeout, memory_mb)
     counts = COUNTS.findall(output)
     states = int(counts[-1][1]) if counts else None
-    got = "timeout" if status is None else verdict_of_status(status, nonzero=checker.nonzero)
+    got = killed or verdict_of_status(status or 0, nonzero=checker.nonzero)
     outcome = classify(model.expected, got, model.states, states, nonzero=checker.nonzero)
     return Run(
         model.path.removeprefix("specifications/").removesuffix(".cfg"),
@@ -162,6 +192,7 @@ def run(
     *,
     workers: int,
     timeout: float,
+    memory_mb: float,
     max_runtime: str,
     only: str = "",
 ) -> Path:
@@ -169,7 +200,7 @@ def run(
     chosen = models(examples, max_runtime, only)
     runs = []
     for i, model in enumerate(chosen, 1):
-        result = check(checker, model, examples, libraries, tools, workers, timeout)
+        result = check(checker, model, examples, libraries, tools, workers, timeout, memory_mb)
         runs.append(result)
         print(f"[{i}/{len(chosen)}] {result.model}: {result.outcome} in {result.seconds:.2f} s", flush=True)
     path = RESULTS / "examples" / f"{checker.id}.json"
@@ -184,6 +215,7 @@ def run(
                 "date": time.strftime("%Y-%m-%d"),
                 "workers": workers,
                 "timeout": timeout,
+                "memory_mb": memory_mb,
                 "max_runtime": max_runtime,
                 "expected": {m.path.removeprefix("specifications/").removesuffix(".cfg"): [m.expected, m.states] for m in chosen},
                 "runs": [asdict(r) for r in runs],

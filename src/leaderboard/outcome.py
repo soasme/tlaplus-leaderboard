@@ -7,14 +7,14 @@ a finding filed against one side, settles which one is wrong.
 
 from __future__ import annotations
 
-VERDICTS = ("pass", "violation", "unsupported", "error", "crash", "timeout")
+VERDICTS = ("pass", "violation", "unsupported", "error", "crash", "timeout", "out of memory")
 REJECTS = ("unsupported", "error")
 
 # The outcomes, grouped as the site counts them.
 GROUPS = {
     "agree": ("agree",),
     "unsupported": ("unsupported",),
-    "failed": ("crash", "timeout", "unconfirmed"),
+    "failed": ("crash", "timeout", "out of memory", "unconfirmed"),
     "disputed": ("violation disputed", "error disputed", "state count"),
 }
 OUTCOMES = tuple(o for group in GROUPS.values() for o in group)
@@ -53,7 +53,7 @@ def classify(
     """The outcome of a checker that gave `got` where the other side gave `other`.
 
     The other side is TLC in a campaign, or the result a spec records. A crash,
-    a timeout and an unsupported spec are the checker's own; every other
+    a timeout, running out of memory and an unsupported spec are the checker's own; every other
     difference is a dispute. With `nonzero`, the checker's violations are
     errors, so an error against a violation is unconfirmed.
     """
@@ -61,7 +61,7 @@ def classify(
         if got == "pass" and None not in (other_states, got_states) and other_states != got_states:
             return "state count"
         return "agree"
-    if got in ("crash", "timeout", "unsupported"):
+    if got in ("crash", "timeout", "out of memory", "unsupported"):
         return got
     if nonzero and got == "error" and other == "violation":
         return "unconfirmed"
