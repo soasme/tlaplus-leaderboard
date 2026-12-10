@@ -1,0 +1,78 @@
+"""How a checker's result compares with another's, for every track.
+
+No checker is an oracle. Two results that differ are a dispute, named for
+what differs, not for who is right. Only a judgment against TLA+'s semantics,
+a finding filed against one side, settles which one is wrong.
+"""
+
+from __future__ import annotations
+
+VERDICTS = ("pass", "violation", "unsupported", "error", "crash", "timeout")
+REJECTS = ("unsupported", "error")
+
+# The outcomes, grouped as the site counts them.
+GROUPS = {
+    "agree": ("agree",),
+    "unsupported": ("unsupported",),
+    "failed": ("crash", "timeout", "unconfirmed"),
+    "disputed": ("violation disputed", "error disputed", "state count"),
+}
+OUTCOMES = tuple(o for group in GROUPS.values() for o in group)
+GROUP_OF = {o: group for group, outcomes in GROUPS.items() for o in outcomes}
+
+# How a dispute was settled: by a finding against the checker or against TLC,
+# by a document of a known difference where TLA+ leaves the result open, or not yet.
+JUDGMENTS = ("checker defect", "TLC defect", "documented difference", "unresolved")
+
+# TLC's exit statuses: 10 to 14 a violation, 150 and 151 a spec or config it cannot parse.
+VIOLATION_STATUSES = range(10, 15)
+PARSE_STATUSES = (150, 151)
+
+
+def verdict_of_status(status: int, *, nonzero: bool = False) -> str:
+    """The verdict of a TLC-compatible exit status.
+
+    A negative status, or 129 to 149 as a shell reports one, is a signal.
+    """
+    if status == 0:
+        return "pass"
+    if status < 0 or 128 < status < 150:
+        return "crash"
+    if nonzero:
+        return "error"
+    if status in VIOLATION_STATUSES:
+        return "violation"
+    if status in PARSE_STATUSES:
+        return "unsupported"
+    return "error"
+
+
+def classify(
+    other: str, got: str, other_states: int | None = None, got_states: int | None = None, *, nonzero: bool = False
+) -> str:
+    """The outcome of a checker that gave `got` where the other side gave `other`.
+
+    The other side is TLC in a campaign, or the result a spec records. A crash,
+    a timeout and an unsupported spec are the checker's own; every other
+    difference is a dispute. With `nonzero`, the checker's violations are
+    errors, so an error against a violation is unconfirmed.
+    """
+    if other == got or other in REJECTS and got in REJECTS:
+        if got == "pass" and None not in (other_states, got_states) and other_states != got_states:
+            return "state count"
+        return "agree"
+    if got in ("crash", "timeout", "unsupported"):
+        return got
+    if nonzero and got == "error" and other == "violation":
+        return "unconfirmed"
+    if {other, got} == {"pass", "violation"}:
+        return "violation disputed"
+    return "error disputed"
+
+
+def tally(outcomes: list[str]) -> dict[str, int]:
+    """Counts per outcome, every outcome present."""
+    counts = dict.fromkeys(OUTCOMES, 0)
+    for outcome in outcomes:
+        counts[outcome] += 1
+    return counts

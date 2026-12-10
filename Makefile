@@ -1,0 +1,88 @@
+# The leaderboard's pins, and the commands CI runs. Move a pin with its date in the commit.
+#
+# FuzzTLA (tlaplus/model-checker-hardening) pins TLC and every checker's
+# revision, and builds them.
+FUZZTLA_REV = ae70e39bfce8348a6fa41c8b322e97de4914c14c
+EXAMPLES_REV = ca168055339d5cbcee95b7eefcb97c1ee59f9914
+TLAPM_REV = c8ddc44a80b621989f96a9ee2c371301c52b109f
+# TLC is FuzzTLA's tla2tools snapshot, the TLC its campaigns run. Its
+# command line also needs the one library its POM declares.
+MAILAPI_URL = https://repo1.maven.org/maven2/com/sun/mail/mailapi/1.6.8/mailapi-1.6.8.jar
+MAILAPI_SHA256 = 7e48062979926440efc304514035bff83199d9fbb34470fbc6355f0827755914
+COMMUNITY_REV = 202611060952
+COMMUNITY_SHA256 = a3b27c40f1fb5085f30c6ead37e918457f8cfc62c1e50a1dc668ef592ad2b5fb
+
+OBJ := .obj
+FUZZTLA ?= $(OBJ)/model-checker-hardening
+EXAMPLES = $(OBJ)/Examples-$(EXAMPLES_REV)
+TLAPM = $(OBJ)/tlapm-$(TLAPM_REV)
+COMMUNITY = $(OBJ)/CommunityModules-$(COMMUNITY_REV)
+MAILAPI = $(OBJ)/mailapi-1.6.8.jar
+export FUZZTLA
+
+LEADERBOARD := uv run --quiet leaderboard
+CHECKER ?= manyan
+BUILD = $(shell python3 -c "import tomllib; print(tomllib.load(open('checkers.toml', 'rb'))['$(CHECKER)'].get('build', ''))")
+
+# Campaign size and the models' runtime cap; CI's defaults, smaller for a quick local run.
+ENTRIES ?= 10000
+MAX_RUNTIME ?= 00:01:00
+TIMEOUT ?= 300
+
+.PHONY: check test lint typecheck fuzztla checker conformance examples findings site
+
+check: test lint typecheck
+
+test:
+	uv run --quiet pytest -q
+
+lint:
+	uv run --quiet ruff check src tests
+	uv run --quiet ruff format --check src tests
+
+typecheck:
+	uv run --quiet pyright
+
+# FuzzTLA at its pin, packaged: TLC's jar and the fuzzer.
+fuzztla: $(FUZZTLA)/target/fuzztla.jar
+
+$(FUZZTLA)/target/fuzztla.jar: | $(FUZZTLA)
+	$(MAKE) -C $(FUZZTLA) package
+
+$(FUZZTLA):
+	git clone -q https://github.com/tlaplus/model-checker-hardening $@
+	git -C $@ checkout -q --detach $(FUZZTLA_REV)
+
+# CHECKER built at FuzzTLA's pin.
+checker: fuzztla
+	$(if $(filter-out package,$(BUILD)),$(MAKE) -C $(FUZZTLA) $(BUILD))
+
+conformance: checker
+	$(LEADERBOARD) conformance $(CHECKER) --corpora $(OBJ)/corpora --entries $(ENTRIES)
+
+examples: checker $(EXAMPLES) $(TLAPM) $(COMMUNITY) $(MAILAPI)
+	$(LEADERBOARD) examples $(CHECKER) --examples $(EXAMPLES) --tool community=$(COMMUNITY) --tool mailapi=$(MAILAPI) \
+		--library $(COMMUNITY) --library $(TLAPM)/library --max-runtime $(MAX_RUNTIME) --timeout $(TIMEOUT)
+
+findings: | $(FUZZTLA)
+	$(LEADERBOARD) findings
+
+site:
+	$(LEADERBOARD) site $(OBJ)/site
+
+$(OBJ)/Examples-% $(OBJ)/tlapm-%:
+	rm -rf $@.tmp && git init -q $@.tmp
+	git -C $@.tmp fetch -q --depth 1 https://github.com/tlaplus/$(if $(findstring Examples,$@),Examples,tlapm) $*
+	git -C $@.tmp checkout -q FETCH_HEAD && mv $@.tmp $@
+
+$(MAILAPI):
+	mkdir -p $(OBJ) && curl -fsSL -o $@.tmp $(MAILAPI_URL)
+	echo "$(MAILAPI_SHA256)  $@.tmp" | shasum -a 256 -c -
+	mv $@.tmp $@
+
+$(COMMUNITY):
+	rm -rf $@.tmp && mkdir -p $@.tmp
+	curl -fsSL -o $@.tmp/modules.jar https://github.com/tlaplus/CommunityModules/releases/download/$(COMMUNITY_REV)/CommunityModules-deps.jar
+	echo "$(COMMUNITY_SHA256)  $@.tmp/modules.jar" | shasum -a 256 -c -
+	cd $@.tmp && unzip -q modules.jar '*.tla'
+	mv $@.tmp $@

@@ -1,0 +1,103 @@
+# The model checkers on the leaderboard, one table each.
+#
+# - `preset`: the checker's generic-checker preset in FuzzTLA
+#   (tlaplus/model-checker-hardening). It pins the checker's revision, and
+#   `make <build>` in FuzzTLA builds that revision. The conformance track runs it.
+# - `run`: the command line that checks a TLA+ spec, for the real-specs track.
+#   {exe} is the preset's executable, {fuzztla} the FuzzTLA checkout, and
+#   {community} and {mailapi} the jars of the Makefile's pins; {dir} the spec's directory, {module} and
+#   {config} its files, and {workers} the worker count.
+# - `errors = "nonzero"`: the checker exits 0 or 1, so an error and a violation
+#   look the same.
+# - `findings`: the labels of its findings in FuzzTLA's findings/.
+#
+# A table with no `run` is a known checker the leaderboard does not measure yet.
+
+[tlc]
+name = "TLC"
+repo = "https://github.com/tlaplus/tlaplus"
+language = "Java"
+build = "package"
+run = ["java", "-XX:+UseParallelGC", "-cp", "{fuzztla}/target/tla2tools.jar:{mailapi}:{community}/modules.jar", "tlc2.TLC",
+       "-workers", "{workers}", "-metadir", "{dir}/.states", "-config", "{config}", "{module}"]
+findings = ["tlc", "sany"]
+
+[apalache]
+name = "Apalache"
+repo = "https://github.com/apalache-mc/apalache"
+language = "Scala"
+findings = ["apalache"]
+
+[manyan]
+name = "Manyan"
+repo = "https://github.com/soasme/manyan"
+language = "C"
+build = "manyan-build"
+preset = "generic/manyan.toml"
+# -allow-io: IOUtils reads the environment, which TLC allows by default.
+run = ["{exe}", "-allow-io", "-workers", "{workers}", "-config", "{config}", "{module}"]
+findings = ["manyan"]
+
+[everystate]
+name = "everystate"
+repo = "https://github.com/mattzcarey/everystate"
+language = "Rust"
+build = "everystate-build"
+preset = "generic/everystate.toml"
+run = ["{exe}", "-workers", "{workers}", "-config", "{config}", "{module}"]
+findings = ["everystate"]
+
+[tlx]
+name = "tlx"
+repo = "https://github.com/tlaplus-x/tlx"
+language = "Rust"
+build = "tlx-build"
+preset = "generic/tlx.toml"
+run = ["{exe}", "check", "-tlc", "-workers", "{workers}", "-config", "{config}", "{module}"]
+findings = ["tlx"]
+
+[tla-rs]
+name = "tla-rs"
+repo = "https://github.com/fabracht/tla-rs"
+language = "Rust"
+build = "tla-rs-build"
+preset = "generic/tla-rs.toml"
+run = ["{exe}", "--config", "{config}", "{module}"]
+errors = "nonzero"
+
+[warpspec]
+name = "WarpSpec"
+repo = "https://github.com/praveenperera/warpspec"
+language = "Rust"
+build = "warpspec-build"
+preset = "generic/warpspec.toml"
+run = ["{exe}", "check", "--cpu", "--threads", "{workers}", "{module}", "{config}"]
+findings = ["warpspec"]
+
+[ttla]
+name = "ttla"
+repo = "https://github.com/voiys/tiger-tla"
+language = "Zig"
+build = "ttla-build"
+preset = "generic/ttla.toml"
+run = ["{exe}", "-workers", "{workers}", "-config", "{config}", "{module}"]
+
+[irontla]
+name = "irontla"
+repo = "https://github.com/miolini/irontla"
+language = "LLVM IR"
+
+[bboxy450-tlc]
+name = "bboxy450-tlc"
+repo = "https://github.com/bboxy450/bboxy450-tlc"
+language = "Rust"
+
+[tla-ts]
+name = "tla-ts"
+repo = "https://github.com/aidenybai/tla-ts"
+language = "TypeScript"
+
+[tlc-rs]
+name = "tlc-rs"
+repo = "https://github.com/samuraisatoshi/tlc-rs"
+language = "Rust"

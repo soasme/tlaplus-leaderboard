@@ -1,0 +1,106 @@
+import json
+
+from leaderboard import report, site
+from leaderboard.outcome import OUTCOMES
+from leaderboard.registry import load
+
+
+def run(model, outcome, seconds, rss=100.0):
+    return {"model": model, "status": 0, "seconds": seconds, "rss_mb": rss, "states": 3, "outcome": outcome}
+
+
+def results(tmp_path):
+    root = tmp_path / "results"
+    (root / "conformance").mkdir(parents=True)
+    (root / "examples").mkdir()
+    counts = {**dict.fromkeys(OUTCOMES, 0), "agree": 990, "unsupported": 6, "violation disputed": 2, "crash": 2}
+    sample = {
+        "hash": "ab" * 32,
+        "tlc": "violation",
+        "got": "pass",
+        "tlc_states": None,
+        "states": 4,
+        "detail": "",
+        "judgment": "checker defect",
+        "document": "manyan-001.md",
+        "module": "---- MODULE FuzzInput ----\n====",
+    }
+    (root / "conformance" / "manyan.json").write_text(
+        json.dumps(
+            {
+                "checker": "manyan",
+                "revision": "7d0b682d6bd2",
+                "fuzztla": "ae70e39bfce8",
+                "tlc": "ee917f6",
+                "machine": "Linux x86_64, 4 CPUs",
+                "date": "2026-12-11",
+                "entries": 1000,
+                "seed": 1,
+                "timeout": 60,
+                "counts": counts,
+                "judgments": {"checker defect": 1, "TLC defect": 1, "documented difference": 0, "unresolved": 0},
+                "excluded": {"TLC crashed or timed out": 3, "not checked by both": 0},
+                "samples": {"violation disputed": [sample]},
+            }
+        )
+    )
+    (root / "examples" / "manyan.json").write_text(
+        json.dumps(
+            {
+                "checker": "manyan",
+                "revision": "7d0b682d6bd2",
+                "examples": "ca168055339d",
+                "machine": "Linux x86_64, 4 CPUs",
+                "date": "2026-12-11",
+                "workers": 1,
+                "timeout": 300,
+                "max_runtime": "00:01:00",
+                "expected": {"A/A": ["pass", 3], "B/B": ["violation", None]},
+                "runs": [run("A/A", "agree", 0.5, 50), run("B/B", "violation disputed", 1.0), run("C/C", "agree", 1.0)],
+                "tlc": [run("A/A", "agree", 2.0, 200), run("B/B", "agree", 2.0), run("C/C", "violation disputed", 1.0)],
+            }
+        )
+    )
+    (root / "findings.json").write_text(
+        json.dumps(
+            {
+                "fuzztla": "ae70e39bfce8",
+                "findings": [
+                    {
+                        "id": "manyan-001",
+                        "path": "findings/manyan/manyan-001.md",
+                        "state": "open",
+                        "labels": ["manyan"],
+                        "title": "Manyan misreads `x'`",
+                    }
+                ],
+            }
+        )
+    )
+    return root
+
+
+def test_examples_compares_time_only_where_both_reach_the_recorded_result(tmp_path):
+    data = report.load(results(tmp_path))
+    s = report.examples(data["examples"]["manyan"])
+    assert (s["both"], s["speedup"], s["memory"]) == (1, 4.0, 0.25)
+    assert s["total"] == 3 and s["groups"]["disputed"] == 1 and s["par2"] == (0.5 + 600 + 1.0) / 3
+
+
+def test_tlc_is_scored_on_the_disputes_settled_against_it(tmp_path):
+    data = report.load(results(tmp_path))
+    assert report.tlc_conformance(data["conformance"]) == {"total": 1000, "defects": 1, "per_1k": 1.0}
+
+
+def test_site_shows_every_track(tmp_path):
+    out = tmp_path / "site"
+    site.build(results(tmp_path), out, load())
+    home = (out / "index.html").read_text()
+    assert "99.0%" in home and "1.00" in home and "4.00×" in home  # agreement, defects per 1k, speed
+    assert "<svg" in home and "data-tip=" in home
+    page = (out / "checkers" / "manyan" / "index.html").read_text()
+    assert "MODULE FuzzInput" in page and "<code>x&#x27;</code>" in page and "manyan-001.md" in page
+    assert "<svg" in (out / "performance" / "index.html").read_text()
+    assert (out / "results" / "findings.json").exists() and (out / "CNAME").exists()
+    for slug in ("conformance", "real-specs", "performance", "findings", "methodology", "checkers/irontla", "checkers/tlc"):
+        assert (out / slug / "index.html").exists()

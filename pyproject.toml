@@ -1,0 +1,33 @@
+[project]
+name = "tlaplus-leaderboard"
+version = "0.1.0"
+description = "Correctness and performance leaderboard of TLA+ model checkers."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Ju Lin" }]
+requires-python = ">=3.12"
+dependencies = ["markdown>=3.7"]
+
+[build-system]
+requires = ["uv_build>=0.10.6,<0.11.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+leaderboard = "leaderboard.__main__:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pyright>=1.1.414", "ruff>=0.17.6"]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.12"
+
+[tool.uv.build-backend]
+module-name = "leaderboard"

@@ -1,0 +1,76 @@
+"""leaderboard: run a track for one checker, or build the site from the results."""
+
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+
+from . import examples, findings, fuzz, site
+from .registry import RESULTS, load
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="leaderboard", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    p = commands.add_parser("conformance", help="run a FuzzTLA campaign of TLC against CHECKER")
+    p.add_argument("checker")
+    p.add_argument("--corpora", type=Path, required=True, help="where the corpus goes")
+    p.add_argument("--entries", type=int, default=10000)
+    p.add_argument("--seed", type=int, default=20261211)
+    p.add_argument("--timeout", type=int, default=60, help="seconds per check")
+    p.add_argument("--max-cpus", type=int, default=os.cpu_count())
+
+    p = commands.add_parser("examples", help="check tlaplus/Examples' models with CHECKER and with TLC")
+    p.add_argument("checker")
+    p.add_argument("--examples", type=Path, required=True, help="a tlaplus/Examples checkout")
+    p.add_argument("--tool", action="append", default=[], help="NAME=PATH, for {NAME} in checkers.toml's commands")
+    p.add_argument("--library", type=Path, action="append", default=[], help="modules to stage beside each spec")
+    p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--timeout", type=float, default=300, help="seconds per check")
+    p.add_argument("--max-runtime", default="00:01:00", help="largest runtime Examples records, hh:mm:ss")
+    p.add_argument("--only", default="", help="models whose path contains this")
+
+    commands.add_parser("findings", help="count FuzzTLA's findings per checker")
+
+    p = commands.add_parser("site", help="build the site from the results")
+    p.add_argument("out", type=Path)
+    p.add_argument("--results", type=Path, default=RESULTS)
+
+    args = parser.parse_args()
+    checkers = load()
+    if args.command == "conformance":
+        print(
+            fuzz.run(
+                checkers[args.checker],
+                args.corpora,
+                entries=args.entries,
+                seed=args.seed,
+                timeout=args.timeout,
+                max_cpus=args.max_cpus,
+            )
+        )
+    elif args.command == "examples":
+        tools = {name: str(Path(path).resolve()) for name, path in (tool.split("=", 1) for tool in args.tool)}
+        print(
+            examples.run(
+                checkers[args.checker],
+                checkers["tlc"],
+                args.examples.resolve(),
+                [library.resolve() for library in args.library],
+                tools,
+                workers=args.workers,
+                timeout=args.timeout,
+                max_runtime=args.max_runtime,
+                only=args.only,
+            )
+        )
+    elif args.command == "findings":
+        print(findings.run())
+    else:
+        site.build(args.results, args.out, checkers)
+
+
+if __name__ == "__main__":
+    main()

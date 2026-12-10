@@ -1,0 +1,20 @@
+name: setup
+description: The toolchains FuzzTLA and the checkers build with.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "25"
+        cache: maven
+    - uses: astral-sh/setup-uv@v6
+    - uses: mlugg/setup-zig@v2 # for ttla
+      with:
+        version: 0.16.0
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+        key: cargo-${{ hashFiles('Makefile') }}

@@ -1,0 +1,96 @@
+import sqlite3
+
+from leaderboard.fuzz import configure, judgment, summarize, verdict
+
+CONFIG = """\
+[seeds]
+# a comment
+generator = 1
+tlc_fp = 2
+tlc_seed = 3
+[workflow]
+max_entries = 1000
+checkers = ["tlc"]
+[workflow.inputs]
+known_defects = ["../signatures/all-defects.toml"]
+[workflow.parser]
+timeout_sec = 30
+[workflow.tlc]
+timeout_sec = 30
+max_heap_mb = 512
+[workflow.generic]
+timeout_sec = 30
+max_heap_mb = 2048
+workers = 4
+[mutator]
+feedback_ratio = 0.5
+"""
+
+
+def test_configure_sets_each_key_in_its_table(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text(CONFIG)
+    configure(path, entries=500, seed=262, timeout=60, cpus=2)
+    text = path.read_text()
+    assert "generator = 262\ntlc_fp = 0\ntlc_seed = 262" in text
+    assert "max_entries = 500" in text and 'checkers = ["tlc", "generic"]' in text
+    assert "known_defects = []" in text and "feedback_ratio = 0.0" in text
+    assert "[workflow.parser]\ntimeout_sec = 30" in text  # untouched
+    assert "[workflow.tlc]\ntimeout_sec = 60\nmax_heap_mb = 512" in text
+    assert "[workflow.generic]\ntimeout_sec = 60\nmax_heap_mb = 0\nworkers = 2" in text
+
+
+def test_verdict():
+    assert verdict("crashed", None, "Manyan timed out after PT1M") == "timeout"
+    assert verdict("crashed", None, "status 139") == "crash"
+    assert verdict("fail", 150, "") == "unsupported"
+    assert verdict("fail", 75, "") == "error"
+    assert verdict("counterexample", None, None) == "violation"
+
+
+def database(path, rows):
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE entry (id INTEGER, directory TEXT, hash TEXT)")
+    db.execute(
+        "CREATE TABLE stage (entryId INTEGER, stage TEXT, verdict TEXT, code INTEGER, detail TEXT, distinctStates INTEGER)"
+    )
+    for id, (hash, directory, stage, *record) in enumerate(rows):
+        db.execute("INSERT INTO entry VALUES (?, ?, ?)", (id, directory, hash))
+        db.execute("INSERT INTO stage VALUES (?, ?, ?, ?, ?, ?)", (id, stage, *record))
+    db.commit()
+    db.close()
+
+
+def test_summarize_joins_the_copies_of_an_entry(tmp_path):
+    path = tmp_path / "corpus.sqlite"
+    database(
+        path,
+        [
+            ("a", "02tlc-pass", "tlc", "pass", None, None, 4),
+            ("a", "02gen-pass", "generic", "pass", None, None, 4),
+            ("b", "03aggregator-fail", "tlc", "counterexample", None, None, None),
+            ("b", "03aggregator-fail", "generic", "pass", None, None, 9),
+            ("c", "02tlc-crash", "tlc", "crashed", None, "TLC timed out", None),
+            ("c", "02gen-pass", "generic", "pass", None, None, 1),
+            ("d", "02gen-fail", "generic", "fail", 150, "unknown operator", None),
+            ("d", "02tlc-pass", "tlc", "pass", None, None, 3),
+            ("e", "02tlc-pass", "tlc", "pass", None, None, 2),
+        ],
+    )
+    summary = summarize(path, nonzero=False, judge=lambda h: {"b": "TLC defect"}[h])
+    assert {k: v for k, v in summary["counts"].items() if v} == {"agree": 1, "violation disputed": 1, "unsupported": 1}
+    assert summary["judgments"] == {"checker defect": 0, "TLC defect": 1, "documented difference": 0, "unresolved": 0}
+    assert summary["excluded"] == {"TLC crashed or timed out": 1, "not checked by both": 1}
+    disputed = summary["samples"]["violation disputed"][0]
+    assert (disputed["directory"], disputed["judgment"]) == ("03aggregator-fail", "TLC defect")
+    assert summary["samples"]["unsupported"][0]["detail"] == "unknown operator"
+
+
+def test_judgment_follows_the_document_the_triager_names():
+    findings = {"manyan-003.md": ["manyan"], "tlc-010.md": ["tlc"], "apalache-001.md": ["apalache"]}
+    assert judgment("manyan-003.md", ("manyan",), findings) == "checker defect"
+    assert judgment("tlc-010.md", ("manyan",), findings) == "TLC defect"
+    assert judgment("lazy-function-constructor.md", ("manyan",), findings) == "documented difference"
+    assert judgment("apalache-001.md", ("manyan",), findings) == "unresolved"
+    assert judgment("NEW", ("manyan",), findings) == "unresolved"
+    assert judgment("STATE_COUNT", ("manyan",), findings) == "unresolved"
