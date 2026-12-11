@@ -88,7 +88,12 @@ def test_examples_scores_each_checker_on_its_own(tmp_path):
     data = report.load(results(tmp_path))
     s = report.examples(data["examples"]["manyan"])
     assert (s["total"], s["solved"], s["groups"]["disputed"]) == (3, 2, 1)
-    assert (s["median_seconds"], s["seconds"], s["rss_mb"]) == (0.75, 1.5, 75)
+    assert (s["median_seconds"], s["rss_mb"]) == (0.75, 75)
+
+
+def test_total_time_counts_only_the_models_every_checker_solves(tmp_path):
+    data = report.load(results(tmp_path))
+    assert report.shared_time(data["examples"]) == (1, {"manyan": 0.5, "tlc": 2.0})
 
 
 def test_results_older_than_an_outcome_count_it_as_zero(tmp_path):

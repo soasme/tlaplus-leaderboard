@@ -123,10 +123,13 @@ job, with one worker.
   that is, reaches the recorded result on within the timeout.
 - *Memory* is the median peak resident memory over the same models. TLC's
   includes the JVM's.
-- *Total time* is the time of all the models it solves together.
+- *Total time* is the time of the models every checker solves, all together.
+  It is the one time measured on the same models for every checker, and it
+  leaves out the models only some checkers solve.
 
-Checkers that solve different models are timed on different models, so the
-performance page also gives every model's time for every checker.
+Median time and memory are taken over different models when checkers solve
+different models, so the performance page also gives every model's time for
+every checker.
 
 GitHub's hosted runners are shared machines, and each checker runs on a
 different one. Times vary from run to run by a few percent, and small models

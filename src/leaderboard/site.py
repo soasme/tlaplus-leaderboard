@@ -145,25 +145,29 @@ def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
             "Disputes settled against the checker by a FuzzTLA finding. Lower is better.",
         )
     if data["examples"]:
-        charts_html += charts.figure(
-            "tlaplus/Examples models that reach the recorded result",
-            charts.bars(
-                [
-                    (
-                        n,
-                        m["solved"] / m["total"] if m["total"] else None,
-                        "—" if m["total"] is None else f"{m['solved']} of {m['total']}",
-                    )
-                    for n, m in shown
-                ],
-                "Recorded results",
-                higher=True,
-            ),
-            "Higher is better.",
-        ) + charts.figure(
-            "Median time per tlaplus/Examples model solved",
-            charts.bars([(n, m["time"], "—" if m["time"] is None else f"{m['time']:.2f} s") for n, m in shown], "Time"),
-            "Wall-clock seconds. Lower is better.",
+        charts_html += (
+            charts.figure(
+                "tlaplus/Examples models that reach the recorded result",
+                charts.bars(
+                    [
+                        (
+                            n,
+                            m["solved"] / m["total"] if m["total"] else None,
+                            "—" if m["total"] is None else f"{m['solved']} of {m['total']}",
+                        )
+                        for n, m in shown
+                    ],
+                    "Recorded results",
+                    higher=True,
+                ),
+                "Higher is better.",
+            )
+            + total_time_figure(checkers, data["examples"])
+            + charts.figure(
+                "Median time per tlaplus/Examples model solved",
+                charts.bars([(n, m["time"], "—" if m["time"] is None else f"{m['time']:.2f} s") for n, m in shown], "Time"),
+                "Wall-clock seconds. Lower is better.",
+            )
         )
     body = (
         f'<p class="lead">{e(theme.TAGLINE)}</p>'
@@ -323,10 +327,21 @@ def real_specs_page(checkers: dict[str, Checker], data: dict) -> str:
     )
 
 
+def total_time_figure(checkers: dict[str, Checker], ex: dict) -> str:
+    shared, total = report.shared_time(ex)
+    return charts.figure(
+        "Total time on tlaplus/Examples",
+        charts.bars([(checkers[id].name, t, f"{t:.1f} s") for id, t in total.items()], "Total time"),
+        f"Wall-clock seconds for the {shared} models every checker solves, run one after another. Lower is better. "
+        "A model some checker does not solve is left out, so this says nothing of the models only some solve.",
+    )
+
+
 def performance_page(checkers: dict[str, Checker], data: dict) -> str:
     ex = data["examples"]
     if not ex:
         return "<p>No run yet.</p>"
+    _, total = report.shared_time(ex)
     rows, times, memory = [], [], []
     for id, d in ex.items():
         s, name = report.examples(d), checkers[id].name
@@ -334,7 +349,7 @@ def performance_page(checkers: dict[str, Checker], data: dict) -> str:
             name_cell(checkers[id])
             + td(f"{s['solved']}/{s['total']}", s["solved"])
             + number(s["median_seconds"], ".2f")
-            + td(f"{s['seconds']:.1f}", s["seconds"])
+            + td(f"{total[id]:.1f}", total[id])
             + number(s["rss_mb"], ".0f")
         )
         times.append((name, s["median_seconds"], "—" if s["median_seconds"] is None else f"{s['median_seconds']:.2f} s"))
@@ -351,6 +366,7 @@ def performance_page(checkers: dict[str, Checker], data: dict) -> str:
         f"<p>Each checker runs in its own job, on {e(', '.join(machines))}, with one worker. Times on shared "
         "runners vary by a few percent between runs, and on small models they mostly measure startup, which for "
         "TLC includes starting the JVM.</p>"
+        + total_time_figure(checkers, ex)
         + charts.figure(
             "Median time per model solved",
             charts.bars(times, "Time"),
@@ -366,7 +382,7 @@ def performance_page(checkers: dict[str, Checker], data: dict) -> str:
         "<li><b>Median time</b> and <b>Memory</b>: the median wall-clock time and peak memory over the models "
         "solved. Checkers that solve different models are timed on different models; the table below has each "
         "model's times.</li>"
-        "<li><b>Total time</b>: the time of all the models solved together.</li></ul>"
+        "<li><b>Total time</b>: the time of the models every checker solves, all together.</li></ul>"
         + table(["Checker", "Solved", "Median time (s)", "Total time (s)", "Memory (MB)"], rows)
         + '<h2 id="models">Every model</h2><p>Wall-clock time and peak memory of each run that reaches the recorded result.</p>'
         + examples_matrix(checkers, data, cell)

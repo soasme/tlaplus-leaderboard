@@ -64,9 +64,15 @@ def examples(data: dict) -> dict:
         "groups": groups(counts),
         "solved": len(solved),
         "median_seconds": median([r["seconds"] for r in solved]) if solved else None,
-        "seconds": sum(r["seconds"] for r in solved),
         "rss_mb": median([r["rss_mb"] for r in solved]) if solved else None,
     }
+
+
+def shared_time(ex: dict[str, dict]) -> tuple[int, dict[str, float]]:
+    """The number of models every checker solves, and each checker's time on all of them together."""
+    solved = {id: {r["model"]: r["seconds"] for r in d["runs"] if r["outcome"] == "agree"} for id, d in ex.items()}
+    models = set.intersection(*map(set, solved.values())) if solved else set()
+    return len(models), {id: sum(s[m] for m in models) for id, s in solved.items()}
 
 
 def findings(data: dict, labels: tuple[str, ...]) -> dict:
