@@ -1,6 +1,7 @@
 import json
+import re
 
-from leaderboard import report, site
+from leaderboard import charts, report, site
 from leaderboard.outcome import OUTCOMES
 from leaderboard.registry import load
 
@@ -114,3 +115,16 @@ def test_site_shows_every_track(tmp_path):
     assert (out / "results" / "findings.json").exists() and (out / "CNAME").exists()
     for slug in ("conformance", "real-specs", "performance", "findings", "methodology", "checkers/irontla", "checkers/tlc"):
         assert (out / slug / "index.html").exists()
+
+
+def test_charts_draw_the_winner_first():
+    def order(svg: str) -> list[str]:
+        return re.findall(r'class="t-label"[^>]*>([^<]+)<', svg)
+
+    assert order(charts.bars([("a", 2.0, "2"), ("b", 1.0, "1"), ("c", None, "—")], "x")) == ["b", "a"]
+    assert order(charts.bars([("a", 1.0, "1"), ("b", 2.0, "2")], "x", higher=True)) == ["b", "a"]
+    assert order(charts.segmented([("a", {"s-1": 1, "s-2": 1}), ("b", {"s-1": 2, "s-2": 0})], {"s-1": "y", "s-2": "n"}, "x")) == [
+        "b",
+        "a",
+    ]
+    assert order(charts.counts([("a", {"s-1": 3}), ("b", {"s-1": 1})], {"s-1": "n"}, "x")) == ["b", "a"]

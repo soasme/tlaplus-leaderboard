@@ -157,6 +157,7 @@ def leaderboard(checkers: dict[str, Checker], data: dict) -> str:
                     for n, m in shown
                 ],
                 "Recorded results",
+                higher=True,
             ),
             "Higher is better.",
         ) + charts.figure(

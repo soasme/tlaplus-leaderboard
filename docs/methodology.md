@@ -163,7 +163,9 @@ pass or fail.
 ## Charts
 
 Every chart sits beside a table with the same numbers, and draws one number
-per checker, on a scale that starts at zero.
+per checker, on a scale that starts at zero. Checkers are drawn best first:
+the fewest defects, disputes, findings, seconds or megabytes, and the most
+agreement or recorded results.
 
 ## Limits
 

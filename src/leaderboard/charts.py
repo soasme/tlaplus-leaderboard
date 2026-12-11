@@ -2,7 +2,7 @@
 
 Colors are CSS classes, so a chart follows the page's light or dark theme.
 Every mark has a `data-tip`, which site.js shows on hover and keyboard focus;
-every chart sits beside a table with the same numbers.
+every chart sits beside a table with the same numbers. Rows are drawn winner first.
 """
 
 from __future__ import annotations
@@ -36,11 +36,16 @@ def _name(y: float, text: str) -> str:
     return f'<text class="t-label" x="0" y="{y:.1f}" dominant-baseline="middle">{e(text)}</text>'
 
 
+def _share(parts: dict[str, int]) -> float:
+    return next(iter(parts.values())) / (sum(parts.values()) or 1)
+
+
 def segmented(rows: list[tuple[str, dict[str, int]]], names: dict[str, str], label: str) -> str:
-    """One 100% bar per row, split into its parts; the first part's share is printed at the end.
+    """One 100% bar per row, split into its parts; the first part's share is printed at the end, highest first.
 
     `names` maps each part's CSS class to its name, in drawing order.
     """
+    rows = sorted(rows, key=lambda r: -_share(r[1]))
     span = WIDTH - LABEL - 64
     body = []
     for i, (row, parts) in enumerate(rows):
@@ -58,14 +63,14 @@ def segmented(rows: list[tuple[str, dict[str, int]]], names: dict[str, str], lab
                 f'tabindex="0" data-tip="{e(tip)}"/>'
             )
             x += w
-        first = next(iter(parts.values()))
-        share = f"{100 * first / total:.1f}%" if total else "—"
+        share = f"{100 * _share(parts):.1f}%" if total else "—"
         body.append(f'<text class="t-value" x="{WIDTH}" y="{y + 6}" text-anchor="end" dominant-baseline="middle">{share}</text>')
     return _svg(len(rows) * ROW + 6, "".join(body), label)
 
 
 def counts(rows: list[tuple[str, dict[str, int]]], names: dict[str, str], label: str) -> str:
-    """One bar per row, its parts stacked by count on a shared scale; the total is printed at the end."""
+    """One bar per row, its parts stacked by count on a shared scale; the total is printed at the end, lowest first."""
+    rows = sorted(rows, key=lambda r: sum(r[1].values()))
     top = max((sum(p.values()) for _, p in rows), default=0) or 1
     span = WIDTH - LABEL - 48
     body = []
@@ -86,9 +91,12 @@ def counts(rows: list[tuple[str, dict[str, int]]], names: dict[str, str], label:
     return _svg(len(rows) * ROW + 6, "".join(body), label)
 
 
-def bars(rows: list[tuple[str, float | None, str]], label: str) -> str:
-    """One bar per row from zero, its formatted value printed at its end; a row without a value is left out."""
-    rows = [r for r in rows if r[1] is not None]
+def bars(rows: list[tuple[str, float | None, str]], label: str, *, higher: bool = False) -> str:
+    """One bar per row from zero, its formatted value printed at its end; a row without a value is left out.
+
+    Rows go lowest first, or highest first when `higher` is better.
+    """
+    rows = sorted((r for r in rows if r[1] is not None), key=lambda r: r[1] or 0, reverse=higher)
     top = max((v for _, v, _ in rows if v), default=0) or 1
     span = WIDTH - LABEL - 72
     body = []

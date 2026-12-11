@@ -22,7 +22,7 @@ def main() -> None:
     p.add_argument("--timeout", type=int, default=60, help="seconds per check")
     p.add_argument("--max-cpus", type=int, default=os.cpu_count())
 
-    p = commands.add_parser("examples", help="check tlaplus/Examples' models with CHECKER and with TLC")
+    p = commands.add_parser("examples", help="check tlaplus/Examples' models with CHECKER")
     p.add_argument("checker")
     p.add_argument("--examples", type=Path, required=True, help="a tlaplus/Examples checkout")
     p.add_argument("--tool", action="append", default=[], help="NAME=PATH, for {NAME} in checkers.toml's commands")
