@@ -1,0 +1,103 @@
+{
+ "checker": "everystate",
+ "revision": "bebe03c3ca59",
+ "fuzztla": "ae70e39bfce8",
+ "tlc": "ee917f6",
+ "machine": "Linux x86_64, 4 CPUs",
+ "date": "2026-12-10",
+ "entries": 10000,
+ "seed": 20261211,
+ "timeout": 60,
+ "counts": {
+  "agree": 8511,
+  "unsupported": 0,
+  "crash": 24,
+  "timeout": 0,
+  "unconfirmed": 0,
+  "violation disputed": 0,
+  "error disputed": 770,
+  "state count": 0
+ },
+ "judgments": {
+  "checker defect": 0,
+  "TLC defect": 0,
+  "documented difference": 769,
+  "unresolved": 1
+ },
+ "excluded": {
+  "TLC crashed or timed out": 687,
+  "not checked by both": 0
+ },
+ "samples": {
+  "crash": [
+   {
+    "hash": "051401a308a1fef56b5b09ca05e706cbbb690628f0ce912a54367e701a9bb984",
+    "tlc": "unsupported",
+    "got": "crash",
+    "tlc_states": 0,
+    "states": null,
+    "detail": "The invariant of Inv is equal to FALSE",
+    "judgment": "",
+    "module": "------------------------------- MODULE FuzzInput -------------------------------\n\nEXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants\n\nVARIABLE\n  (*\n    @type: { field0: MODEL };\n  *)\n  var0\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  step\n\n(*\n  @type: (() => Seq(Int));\n*)\nOp1 == <<1, 2, 3>>\n\n(*\n  @type: (() => Bool);\n*)\nInit ==\n  var0\n      = [ terminalArg3 \\in { TRUE, FALSE } |-> [field0 |-> \"default_OF_MODEL\"] ][\n        FALSE\n      ]\n    /\\ step = 0\n\n(*\n  @type: (() => Bool);\n*)\nNext ==\n  ((\\E actionParam4 \\in (label5 ::\n        [field2 |-> { \"value1_OF_MODEL\", \"value2_OF_MODEL\" }])[\n        \"field2\"\n      ]:\n        \\E actionParam6 \\in { TRUE, FALSE }:\n          step < 5 /\\ var0' = [field0 |-> actionParam4] /\\ step' = step + 1))\n    \\/ UNCHANGED (<<var0, step>>)\n\n(*\n  @type: (() => Bool);\n*)\nInv ==\n  \\A q2 \\in { <<[field1 |-> <<1>>]>>,\n    <<[field1 |-> <<2>>]>>,\n    <<[field1 |-> <<3>>]>> }:\n    FALSE\n\n(*\n  @type: (() => Bool);\n*)\nFairness == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nSpec == Init /\\ []([Next]_(<<var0, step>>)) /\\ Fairness\n\n(*\n  @type: (() => Bool);\n*)\nProp ==\n  [](SF_FALSE([ terminalArg7 \\in { <<TRUE>>, <<FALSE>> } |-> FALSE ][<<FALSE>>]))\n\n(*\n  @type: (() => Bool);\n*)\nLiveness == Fairness => Prop\n\n================================================================================\n",
+    "document": ""
+   },
+   {
+    "hash": "44a69fa611530d296ffa66a89db6e642e4a3f62e72af8234a493ab05ae556580",
+    "tlc": "unsupported",
+    "got": "crash",
+    "tlc_states": 0,
+    "states": null,
+    "detail": "The invariant of Inv is equal to FALSE",
+    "judgment": "",
+    "module": "------------------------------- MODULE FuzzInput -------------------------------\n\nEXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants\n\nVARIABLE\n  (*\n    @type: Bool;\n  *)\n  var0\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  var1\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  step\n\n(*\n  @type: (() => Bool);\n*)\nInit ==\n  var0\n      = ([\n        terminalArg2 \\in\n          { [ indexedArg3 \\in {TRUE} |-> TRUE ],\n            [ indexedArg4 \\in {FALSE} |-> FALSE ] } |->\n          1\n      ][\n        [ terminalArg5 \\in { TRUE, FALSE } |-> FALSE ]\n      ]\n        <= 1)\n    /\\ var1 = 1\n    /\\ step = 0\n\n(*\n  @type: (() => Bool);\n*)\nNext ==\n  ((step < 5\n        /\\ var0'\n          \\in Head((SubSeq((label6 ::\n            (SubSeq([\n              terminalArg7 \\in { {1}, {2}, {3} } |->\n                <<{TRUE}, {FALSE}>>\n            ][\n              { 1, 2, 3 }\n            ], var1, 1))), var1, 1)))\n        /\\ UNCHANGED var1\n        /\\ step' = step + 1))\n    \\/ UNCHANGED (<<var0, var1, step>>)\n\n(*\n  @type: (() => Bool);\n*)\nInv ==\n  {{ [field0 |-> \"default_OF_MODEL\"],\n    [field0 |-> \"default_OF_MODEL\"],\n    [field0 |-> \"default_OF_MODEL\"] }}\n    \\subseteq { {[field0 |-> \"value1_OF_MODEL\"]},\n      {[field0 |-> \"value2_OF_MODEL\"]} }\n\n(*\n  @type: (() => Bool);\n*)\nFairness == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nSpec == Init /\\ []([Next]_(<<var0, var1, step>>)) /\\ Fairness\n\n(*\n  @type: (() => Bool);\n*)\nProp == <>([]var0 ~> []([(label8 :: var0)]_FALSE))\n\n(*\n  @type: (() => Bool);\n*)\nLiveness == Fairness => Prop\n\n================================================================================\n",
+    "document": ""
+   },
+   {
+    "hash": "5086680dae2eea7ae69daefe8529d95a34d1f141316eeceaa254854520b3a95d",
+    "tlc": "unsupported",
+    "got": "crash",
+    "tlc_states": 0,
+    "states": null,
+    "detail": "The invariant of Inv is equal to FALSE",
+    "judgment": "",
+    "module": "------------------------------- MODULE FuzzInput -------------------------------\n\nEXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  var0\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  var1\n\nVARIABLE\n  (*\n    @type: Set(Bool);\n  *)\n  var2\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  step\n\n(*\n  @type: (() => Bool);\n*)\nAct6 ==\n  var0' = var1\n    /\\ var1' = -([ terminalArg7 \\in { TRUE, FALSE } |-> var0 ][FALSE])\n\n(*\n  @type: (() => Bool);\n*)\nInit ==\n  var0\n      = -((LET (*@type: (() => Int); *) LocalOp8 == Head(<<1, 2, 3>>) IN 1) - 1)\n    /\\ var1 = 1\n    /\\ var2 = { TRUE, FALSE }\n    /\\ step = 0\n\n(*\n  @type: (() => Bool);\n*)\nNext ==\n  ((step < 5\n        /\\ var0'\n          \\in (IF var1 < (CASE var1 % 1 < var0 -> <<1, 2, 3>>)[var1]\n          THEN [field0 |-> FALSE, field1 |-> { 1, 2, 3 }]\n          ELSE [field0 |-> FALSE, field1 |-> { 1, 2, 3 }])[\n            \"field1\"\n          ]\n        /\\ var2' = var2\n        /\\ UNCHANGED var1\n        /\\ step' = step + 1))\n    \\/ UNCHANGED (<<var0, var1, var2, step>>)\n\n(*\n  @type: (() => Bool);\n*)\nInv ==\n  BOOLEAN\n    \\subseteq { (~(\\E q3 \\in { [ indexedArg4 \\in {TRUE} |-> TRUE ],\n          [ indexedArg5 \\in {FALSE} |-> FALSE ] }:\n          FALSE)\n        <=> FALSE),\n      FALSE,\n      FALSE }\n\n(*\n  @type: (() => Bool);\n*)\nFairness == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nSpec == Init /\\ []([Next]_(<<var0, var1, var2, step>>)) /\\ Fairness\n\n(*\n  @type: (() => Bool);\n*)\nProp ==\n  <>(<<(\\E q9 \\in Head(<<\n    <<{\"value1_OF_MODEL\"}, {\"value2_OF_MODEL\"}>>, <<\n      <<\"1\", \"2\", \"3\">>, var1, FALSE\n    >>\n  >>[\n    1\n  ])':\n    FALSE)>>_FALSE)\n\n(*\n  @type: (() => Bool);\n*)\nLiveness == Fairness => Prop\n\n================================================================================\n",
+    "document": ""
+   }
+  ],
+  "error disputed": [
+   {
+    "hash": "00b87acc4867c7b6f0c540e2ce6481ec84f0f10e1dbddc53bfb48084ab829064",
+    "tlc": "unsupported",
+    "got": "violation",
+    "tlc_states": 0,
+    "states": null,
+    "detail": "The invariant of Inv is equal to FALSE",
+    "judgment": "documented difference",
+    "module": "------------------------------- MODULE FuzzInput -------------------------------\n\nEXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants\n\nVARIABLE\n  (*\n    @type: <<(Bool -> Bool)>>;\n  *)\n  var0\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  step\n\n(*\n  @type: ((Bool) => { field0: Bool });\n*)\nOp2(parameter1) == [field0 |-> parameter1]\n\n(*\n  @type: (() => Bool);\n*)\nInit ==\n  var0\n      = [field1 |-> <<[ terminalArg4 \\in { TRUE, FALSE } |-> FALSE ]>>,\n        field2 |-> FALSE][\n        \"field1\"\n      ]\n    /\\ step = 0\n\n(*\n  @type: (() => Bool);\n*)\nNext ==\n  ((\\E actionParam5 \\in Head((IF -((1 - 1) ^ 1) >= 1\n      THEN <<{\"value1_OF_MODEL\"}, {\"value2_OF_MODEL\"}>>\n      ELSE <<{\"value1_OF_MODEL\"}, {\"value2_OF_MODEL\"}>>)):\n        step < 5\n          /\\ var0' = <<[ terminalArg6 \\in { TRUE, FALSE } |-> FALSE ]>>\n          /\\ step' = step + 1))\n    \\/ UNCHANGED (<<var0, step>>)\n\n(*\n  @type: (() => Bool);\n*)\nInv ==\n  [ terminalArg3 \\in { TRUE, FALSE } |-> <<[field0 |-> FALSE]>> ][FALSE][1][\n    \"field0\"\n  ]\n\n(*\n  @type: (() => Bool);\n*)\nFairness == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nSpec == Init /\\ []([Next]_(<<var0, step>>)) /\\ Fairness\n\n(*\n  @type: (() => Bool);\n*)\nProp == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nLiveness == Fairness => Prop\n\n================================================================================\n",
+    "document": "constant-false-invariant.md"
+   },
+   {
+    "hash": "00f0470ad6d86af677a14a97fe16bfd3419b2667e7383597ac0137396aaf924d",
+    "tlc": "unsupported",
+    "got": "violation",
+    "tlc_states": 0,
+    "states": null,
+    "detail": "The invariant of Inv is equal to FALSE",
+    "judgment": "documented difference",
+    "module": "------------------------------- MODULE FuzzInput -------------------------------\n\nEXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants\n\nVARIABLE\n  (*\n    @type: <<Seq(Bool)>>;\n  *)\n  var0\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  step\n\n(*\n  @type: (() => Str);\n*)\nOp1 == <<\"\">>[1]\n\n(*\n  @type: (() => Bool);\n*)\nInit ==\n  var0\n      \\in [field2 |-> { <<<<TRUE>>>>, <<<<FALSE>>>> },\n        field3 |-> <<TRUE, FALSE>>][\n        \"field2\"\n      ]\n    /\\ step = 0\n\n(*\n  @type: (() => Bool);\n*)\nNext ==\n  ((step < 5\n        /\\ var0'\n          \\in { var0,\n            (LET (*@type: (() => Int); *) LocalOp2 == 1 IN var0),\n            <<<<TRUE, FALSE>>>> }\n        /\\ step' = step + 1))\n    \\/ UNCHANGED (<<var0, step>>)\n\n(*\n  @type: (() => Bool);\n*)\nInv == [field1 |-> [field0 |-> \"\"]][\"field1\"][\"field0\"] /= \"\"\n\n(*\n  @type: (() => Bool);\n*)\nFairness == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nSpec == Init /\\ []([Next]_(<<var0, step>>)) /\\ Fairness\n\n(*\n  @type: (() => Bool);\n*)\nProp == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nLiveness == Fairness => Prop\n\n================================================================================\n",
+    "document": "constant-false-invariant.md"
+   },
+   {
+    "hash": "015059f8b3d2753af166e7b041c317db8b4c4bc5da1645267e4114440a91bf3d",
+    "tlc": "unsupported",
+    "got": "violation",
+    "tlc_states": 0,
+    "states": null,
+    "detail": "The invariant of Inv is equal to FALSE",
+    "judgment": "documented difference",
+    "module": "------------------------------- MODULE FuzzInput -------------------------------\n\nEXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants\n\nVARIABLE\n  (*\n    @type: Seq(Bool);\n  *)\n  var0\n\nVARIABLE\n  (*\n    @type: Int;\n  *)\n  step\n\n(*\n  @type: (() => Bool);\n*)\nOp1 == FALSE\n\n(*\n  @type: (() => Bool);\n*)\nAct2 == var0' = <<TRUE, FALSE>>\n\n(*\n  @type: (() => Bool);\n*)\nInit ==\n  var0 \\in DOMAIN ([ terminalArg3 \\in { <<TRUE>>, <<FALSE>> } |-> FALSE ])\n    /\\ step = 0\n\n(*\n  @type: (() => Bool);\n*)\nNext ==\n  ((\\E actionParam4 \\in CASE FALSE => FALSE\n          -> { \"value1_OF_MODEL\", \"value2_OF_MODEL\" }:\n        step < 5 /\\ var0' = <<TRUE, FALSE>> /\\ step' = step + 1))\n    \\/ UNCHANGED (<<var0, step>>)\n\n(*\n  @type: (() => Bool);\n*)\nInv == (IF FALSE THEN FALSE ELSE FALSE)\n\n(*\n  @type: (() => Bool);\n*)\nFairness == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nSpec == Init /\\ []([Next]_(<<var0, step>>)) /\\ Fairness\n\n(*\n  @type: (() => Bool);\n*)\nProp == TRUE\n\n(*\n  @type: (() => Bool);\n*)\nLiveness == Fairness => Prop\n\n================================================================================\n",
+    "document": "constant-false-invariant.md"
+   }
+  ]
+ }
+}

@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>everystate — TLA⁺ Leaderboard</title>
+<meta name="description" content="everystate on the TLA⁺ leaderboard.">
+<link rel="canonical" href="https://tlaplus-leaderboard.julin.ai/checkers/everystate/">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TLA⁺ Leaderboard">
+<meta property="og:title" content="everystate — TLA⁺ Leaderboard">
+<meta property="og:description" content="everystate on the TLA⁺ leaderboard.">
+<meta property="og:url" content="https://tlaplus-leaderboard.julin.ai/checkers/everystate/">
+<script>(function(){try{var t=localStorage.getItem("docs-theme");if(t)document.documentElement.setAttribute("data-theme",t);}catch(_){}})();</script>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Menu">&#9776;</button>
+      <a class="brand" href="../../index.html"><svg class="brand-mark" viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+  <path d="M3 20h18" stroke="currentColor" stroke-width="2"/>
+  <path d="M6 20v-7M12 20V5M18 20v-10" stroke="var(--accent)" stroke-width="3"/>
+</svg><span>TLA⁺ Leaderboard</span></a>
+      <nav class="top-nav" aria-label="Primary navigation"><a href="../../index.html">Leaderboard</a><a href="../../conformance/index.html">Conformance</a><a href="../../real-specs/index.html">Real specs</a><a href="../../performance/index.html">Performance</a><a href="../../findings/index.html">Findings</a><a href="../../methodology/index.html">Methodology</a></nav>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn" id="theme-toggle" type="button" title="Toggle theme" aria-label="Toggle theme">&#9790;</button>
+      <a class="icon-btn" href="https://github.com/soasme/tlaplus-leaderboard" title="GitHub" aria-label="GitHub"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+</svg></a>
+    </div>
+  </div>
+</header>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Pages"><div class="nav-group"><div class="nav-group-title">Leaderboard</div><ul class="nav-list"><li><a href="../../index.html">Leaderboard</a></li></ul></div>
+<div class="nav-group"><div class="nav-group-title">Tracks</div><ul class="nav-list"><li><a href="../../conformance/index.html">Conformance</a></li><li><a href="../../real-specs/index.html">Real specs</a></li><li><a href="../../performance/index.html">Performance</a></li><li><a href="../../findings/index.html">Findings</a></li></ul></div>
+<div class="nav-group"><div class="nav-group-title">Checkers</div><ul class="nav-list"><li><a href="../../checkers/tlc/index.html">TLC</a></li><li><a href="../../checkers/apalache/index.html">Apalache</a></li><li><a href="../../checkers/manyan/index.html">Manyan</a></li><li><a href="../../checkers/everystate/index.html" class="active">everystate</a></li><li><a href="../../checkers/tlx/index.html">tlx</a></li><li><a href="../../checkers/tla-rs/index.html">tla-rs</a></li><li><a href="../../checkers/warpspec/index.html">WarpSpec</a></li><li><a href="../../checkers/ttla/index.html">ttla</a></li><li><a href="../../checkers/irontla/index.html">irontla</a></li><li><a href="../../checkers/bboxy450-tlc/index.html">bboxy450-tlc</a></li><li><a href="../../checkers/tla-ts/index.html">tla-ts</a></li><li><a href="../../checkers/tlc-rs/index.html">tlc-rs</a></li></ul></div>
+<div class="nav-group"><div class="nav-group-title">About</div><ul class="nav-list"><li><a href="../../methodology/index.html">Methodology</a></li></ul></div>
+<div class="nav-group"><div class="nav-group-title">Sources</div><ul class="nav-list"><li><a href="https://tlaplus.github.io/model-checker-hardening/">FuzzTLA &nearr;</a></li><li><a href="https://github.com/tlaplus/Examples">TLA⁺ Examples &nearr;</a></li></ul></div></nav>
+  <main class="content-col">
+    <article class="content-inner">
+      <div class="breadcrumbs">Checkers</div>
+      <h1>everystate</h1>
+      <p class="lead"><a href="https://github.com/mattzcarey/everystate">github.com/mattzcarey/everystate</a>, in Rust.</p><h2 id="conformance">Conformance</h2><p>Revision <code>bebe03c3ca59</code>, 9,305 modules compared with TLC on 2026-12-10: 91.5% agree. Of the disputes, 0 were settled against everystate, 0 against TLC, 769 as documented differences, and 1 are unresolved.</p><div class="legend"><span><i class="g-agree"></i>agree</span><span><i class="g-unsupported"></i>unsupported</span><span><i class="g-failed"></i>crash, timeout, out of memory or unconfirmed</span><span><i class="g-disputed"></i>disputed</span></div><svg viewBox="0 0 640 36" width="100%" role="img" aria-label="Outcomes" preserveAspectRatio="xMinYMin meet"><text class="t-label" x="0" y="14.0" dominant-baseline="middle">everystate</text><rect class="g-agree mark" x="112.0" y="8" width="422.4" height="12" rx="3" tabindex="0" data-tip="everystate: agree 8,511 of 9,305 (91.5%)"/><rect class="g-failed mark" x="536.4" y="8" width="1.0" height="12" rx="3" tabindex="0" data-tip="everystate: crash, timeout, out of memory or unconfirmed 24 of 9,305 (0.3%)"/><rect class="g-disputed mark" x="537.6" y="8" width="36.4" height="12" rx="3" tabindex="0" data-tip="everystate: disputed 770 of 9,305 (8.3%)"/><text class="t-value" x="640" y="14" text-anchor="end" dominant-baseline="middle">91.5%</text></svg><div class="table-wrap"><table><thead><tr><th data-sort="0">Outcome</th><th class="num" data-sort="1">Modules</th></tr></thead><tbody><tr><td class="">agree</td><td class="num" data-v="8511">8511</td></tr><tr><td class="">crash</td><td class="num" data-v="24">24</td></tr><tr><td class="">error disputed</td><td class="num" data-v="770">770</td></tr></tbody></table></div><h3>Crash</h3><details><summary><code>051401a3</code>: TLC unsupported, everystate crash: The invariant of Inv is equal to FALSE</summary><pre><code>------------------------------- MODULE FuzzInput -------------------------------
+
+EXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants
+
+VARIABLE
+  (*
+    @type: { field0: MODEL };
+  *)
+  var0
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  step
+
+(*
+  @type: (() =&gt; Seq(Int));
+*)
+Op1 == &lt;&lt;1, 2, 3&gt;&gt;
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Init ==
+  var0
+      = [ terminalArg3 \in { TRUE, FALSE } |-&gt; [field0 |-&gt; &quot;default_OF_MODEL&quot;] ][
+        FALSE
+      ]
+    /\ step = 0
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Next ==
+  ((\E actionParam4 \in (label5 ::
+        [field2 |-&gt; { &quot;value1_OF_MODEL&quot;, &quot;value2_OF_MODEL&quot; }])[
+        &quot;field2&quot;
+      ]:
+        \E actionParam6 \in { TRUE, FALSE }:
+          step &lt; 5 /\ var0&#x27; = [field0 |-&gt; actionParam4] /\ step&#x27; = step + 1))
+    \/ UNCHANGED (&lt;&lt;var0, step&gt;&gt;)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Inv ==
+  \A q2 \in { &lt;&lt;[field1 |-&gt; &lt;&lt;1&gt;&gt;]&gt;&gt;,
+    &lt;&lt;[field1 |-&gt; &lt;&lt;2&gt;&gt;]&gt;&gt;,
+    &lt;&lt;[field1 |-&gt; &lt;&lt;3&gt;&gt;]&gt;&gt; }:
+    FALSE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Fairness == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Spec == Init /\ []([Next]_(&lt;&lt;var0, step&gt;&gt;)) /\ Fairness
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Prop ==
+  [](SF_FALSE([ terminalArg7 \in { &lt;&lt;TRUE&gt;&gt;, &lt;&lt;FALSE&gt;&gt; } |-&gt; FALSE ][&lt;&lt;FALSE&gt;&gt;]))
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Liveness == Fairness =&gt; Prop
+
+================================================================================
+</code></pre></details><details><summary><code>44a69fa6</code>: TLC unsupported, everystate crash: The invariant of Inv is equal to FALSE</summary><pre><code>------------------------------- MODULE FuzzInput -------------------------------
+
+EXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants
+
+VARIABLE
+  (*
+    @type: Bool;
+  *)
+  var0
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  var1
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  step
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Init ==
+  var0
+      = ([
+        terminalArg2 \in
+          { [ indexedArg3 \in {TRUE} |-&gt; TRUE ],
+            [ indexedArg4 \in {FALSE} |-&gt; FALSE ] } |-&gt;
+          1
+      ][
+        [ terminalArg5 \in { TRUE, FALSE } |-&gt; FALSE ]
+      ]
+        &lt;= 1)
+    /\ var1 = 1
+    /\ step = 0
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Next ==
+  ((step &lt; 5
+        /\ var0&#x27;
+          \in Head((SubSeq((label6 ::
+            (SubSeq([
+              terminalArg7 \in { {1}, {2}, {3} } |-&gt;
+                &lt;&lt;{TRUE}, {FALSE}&gt;&gt;
+            ][
+              { 1, 2, 3 }
+            ], var1, 1))), var1, 1)))
+        /\ UNCHANGED var1
+        /\ step&#x27; = step + 1))
+    \/ UNCHANGED (&lt;&lt;var0, var1, step&gt;&gt;)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Inv ==
+  {{ [field0 |-&gt; &quot;default_OF_MODEL&quot;],
+    [field0 |-&gt; &quot;default_OF_MODEL&quot;],
+    [field0 |-&gt; &quot;default_OF_MODEL&quot;] }}
+    \subseteq { {[field0 |-&gt; &quot;value1_OF_MODEL&quot;]},
+      {[field0 |-&gt; &quot;value2_OF_MODEL&quot;]} }
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Fairness == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Spec == Init /\ []([Next]_(&lt;&lt;var0, var1, step&gt;&gt;)) /\ Fairness
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Prop == &lt;&gt;([]var0 ~&gt; []([(label8 :: var0)]_FALSE))
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Liveness == Fairness =&gt; Prop
+
+================================================================================
+</code></pre></details><details><summary><code>5086680d</code>: TLC unsupported, everystate crash: The invariant of Inv is equal to FALSE</summary><pre><code>------------------------------- MODULE FuzzInput -------------------------------
+
+EXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  var0
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  var1
+
+VARIABLE
+  (*
+    @type: Set(Bool);
+  *)
+  var2
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  step
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Act6 ==
+  var0&#x27; = var1
+    /\ var1&#x27; = -([ terminalArg7 \in { TRUE, FALSE } |-&gt; var0 ][FALSE])
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Init ==
+  var0
+      = -((LET (*@type: (() =&gt; Int); *) LocalOp8 == Head(&lt;&lt;1, 2, 3&gt;&gt;) IN 1) - 1)
+    /\ var1 = 1
+    /\ var2 = { TRUE, FALSE }
+    /\ step = 0
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Next ==
+  ((step &lt; 5
+        /\ var0&#x27;
+          \in (IF var1 &lt; (CASE var1 % 1 &lt; var0 -&gt; &lt;&lt;1, 2, 3&gt;&gt;)[var1]
+          THEN [field0 |-&gt; FALSE, field1 |-&gt; { 1, 2, 3 }]
+          ELSE [field0 |-&gt; FALSE, field1 |-&gt; { 1, 2, 3 }])[
+            &quot;field1&quot;
+          ]
+        /\ var2&#x27; = var2
+        /\ UNCHANGED var1
+        /\ step&#x27; = step + 1))
+    \/ UNCHANGED (&lt;&lt;var0, var1, var2, step&gt;&gt;)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Inv ==
+  BOOLEAN
+    \subseteq { (~(\E q3 \in { [ indexedArg4 \in {TRUE} |-&gt; TRUE ],
+          [ indexedArg5 \in {FALSE} |-&gt; FALSE ] }:
+          FALSE)
+        &lt;=&gt; FALSE),
+      FALSE,
+      FALSE }
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Fairness == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Spec == Init /\ []([Next]_(&lt;&lt;var0, var1, var2, step&gt;&gt;)) /\ Fairness
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Prop ==
+  &lt;&gt;(&lt;&lt;(\E q9 \in Head(&lt;&lt;
+    &lt;&lt;{&quot;value1_OF_MODEL&quot;}, {&quot;value2_OF_MODEL&quot;}&gt;&gt;, &lt;&lt;
+      &lt;&lt;&quot;1&quot;, &quot;2&quot;, &quot;3&quot;&gt;&gt;, var1, FALSE
+    &gt;&gt;
+  &gt;&gt;[
+    1
+  ])&#x27;:
+    FALSE)&gt;&gt;_FALSE)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Liveness == Fairness =&gt; Prop
+
+================================================================================
+</code></pre></details><h3>Error disputed</h3><details><summary><code>00b87acc</code>: TLC unsupported, everystate violation: The invariant of Inv is equal to FALSE <span class="muted">— documented difference: constant-false-invariant.md</span></summary><pre><code>------------------------------- MODULE FuzzInput -------------------------------
+
+EXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants
+
+VARIABLE
+  (*
+    @type: &lt;&lt;(Bool -&gt; Bool)&gt;&gt;;
+  *)
+  var0
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  step
+
+(*
+  @type: ((Bool) =&gt; { field0: Bool });
+*)
+Op2(parameter1) == [field0 |-&gt; parameter1]
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Init ==
+  var0
+      = [field1 |-&gt; &lt;&lt;[ terminalArg4 \in { TRUE, FALSE } |-&gt; FALSE ]&gt;&gt;,
+        field2 |-&gt; FALSE][
+        &quot;field1&quot;
+      ]
+    /\ step = 0
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Next ==
+  ((\E actionParam5 \in Head((IF -((1 - 1) ^ 1) &gt;= 1
+      THEN &lt;&lt;{&quot;value1_OF_MODEL&quot;}, {&quot;value2_OF_MODEL&quot;}&gt;&gt;
+      ELSE &lt;&lt;{&quot;value1_OF_MODEL&quot;}, {&quot;value2_OF_MODEL&quot;}&gt;&gt;)):
+        step &lt; 5
+          /\ var0&#x27; = &lt;&lt;[ terminalArg6 \in { TRUE, FALSE } |-&gt; FALSE ]&gt;&gt;
+          /\ step&#x27; = step + 1))
+    \/ UNCHANGED (&lt;&lt;var0, step&gt;&gt;)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Inv ==
+  [ terminalArg3 \in { TRUE, FALSE } |-&gt; &lt;&lt;[field0 |-&gt; FALSE]&gt;&gt; ][FALSE][1][
+    &quot;field0&quot;
+  ]
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Fairness == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Spec == Init /\ []([Next]_(&lt;&lt;var0, step&gt;&gt;)) /\ Fairness
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Prop == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Liveness == Fairness =&gt; Prop
+
+================================================================================
+</code></pre></details><details><summary><code>00f0470a</code>: TLC unsupported, everystate violation: The invariant of Inv is equal to FALSE <span class="muted">— documented difference: constant-false-invariant.md</span></summary><pre><code>------------------------------- MODULE FuzzInput -------------------------------
+
+EXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants
+
+VARIABLE
+  (*
+    @type: &lt;&lt;Seq(Bool)&gt;&gt;;
+  *)
+  var0
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  step
+
+(*
+  @type: (() =&gt; Str);
+*)
+Op1 == &lt;&lt;&quot;&quot;&gt;&gt;[1]
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Init ==
+  var0
+      \in [field2 |-&gt; { &lt;&lt;&lt;&lt;TRUE&gt;&gt;&gt;&gt;, &lt;&lt;&lt;&lt;FALSE&gt;&gt;&gt;&gt; },
+        field3 |-&gt; &lt;&lt;TRUE, FALSE&gt;&gt;][
+        &quot;field2&quot;
+      ]
+    /\ step = 0
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Next ==
+  ((step &lt; 5
+        /\ var0&#x27;
+          \in { var0,
+            (LET (*@type: (() =&gt; Int); *) LocalOp2 == 1 IN var0),
+            &lt;&lt;&lt;&lt;TRUE, FALSE&gt;&gt;&gt;&gt; }
+        /\ step&#x27; = step + 1))
+    \/ UNCHANGED (&lt;&lt;var0, step&gt;&gt;)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Inv == [field1 |-&gt; [field0 |-&gt; &quot;&quot;]][&quot;field1&quot;][&quot;field0&quot;] /= &quot;&quot;
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Fairness == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Spec == Init /\ []([Next]_(&lt;&lt;var0, step&gt;&gt;)) /\ Fairness
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Prop == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Liveness == Fairness =&gt; Prop
+
+================================================================================
+</code></pre></details><details><summary><code>015059f8</code>: TLC unsupported, everystate violation: The invariant of Inv is equal to FALSE <span class="muted">— documented difference: constant-false-invariant.md</span></summary><pre><code>------------------------------- MODULE FuzzInput -------------------------------
+
+EXTENDS Integers, Sequences, FiniteSets, TLC, Apalache, Variants
+
+VARIABLE
+  (*
+    @type: Seq(Bool);
+  *)
+  var0
+
+VARIABLE
+  (*
+    @type: Int;
+  *)
+  step
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Op1 == FALSE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Act2 == var0&#x27; = &lt;&lt;TRUE, FALSE&gt;&gt;
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Init ==
+  var0 \in DOMAIN ([ terminalArg3 \in { &lt;&lt;TRUE&gt;&gt;, &lt;&lt;FALSE&gt;&gt; } |-&gt; FALSE ])
+    /\ step = 0
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Next ==
+  ((\E actionParam4 \in CASE FALSE =&gt; FALSE
+          -&gt; { &quot;value1_OF_MODEL&quot;, &quot;value2_OF_MODEL&quot; }:
+        step &lt; 5 /\ var0&#x27; = &lt;&lt;TRUE, FALSE&gt;&gt; /\ step&#x27; = step + 1))
+    \/ UNCHANGED (&lt;&lt;var0, step&gt;&gt;)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Inv == (IF FALSE THEN FALSE ELSE FALSE)
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Fairness == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Spec == Init /\ []([Next]_(&lt;&lt;var0, step&gt;&gt;)) /\ Fairness
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Prop == TRUE
+
+(*
+  @type: (() =&gt; Bool);
+*)
+Liveness == Fairness =&gt; Prop
+
+================================================================================
+</code></pre></details><h2 id="real-specs">Real specs</h2><p>158 of 158 tlaplus/Examples models reach the recorded result. On those, a median of 0.04 s and 24 MB of peak memory.</p><svg viewBox="0 0 640 36" width="100%" role="img" aria-label="Outcomes" preserveAspectRatio="xMinYMin meet"><text class="t-label" x="0" y="14.0" dominant-baseline="middle">everystate</text><rect class="g-agree mark" x="112.0" y="8" width="462.0" height="12" rx="3" tabindex="0" data-tip="everystate: agree 158 of 158 (100.0%)"/><text class="t-value" x="640" y="14" text-anchor="end" dominant-baseline="middle">100.0%</text></svg><h2 id="findings">Findings</h2><div class="tabs"><div role="tablist"><button type="button" role="tab" id="findings-open-tab" aria-controls="findings-open" aria-selected="true">Open <span class="muted">4</span></button><button type="button" role="tab" id="findings-closed-tab" aria-controls="findings-closed" aria-selected="false" tabindex="-1">Closed <span class="muted">4</span></button></div><div role="tabpanel" id="findings-open" aria-labelledby="findings-open-tab"><div class="table-wrap"><table><thead><tr><th data-sort="0">Finding</th><th data-sort="1">Title</th></tr></thead><tbody><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-005.md"><code>everystate-005</code></a></td><td class="wrap">everystate evaluates a temporal property only after the search, so an error in it exits 255 or yields to an invariant violation</td></tr><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-006.md"><code>everystate-006</code></a></td><td class="wrap">everystate gives two different sets of integers the same state fingerprint and drops one of the states</td></tr><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-007.md"><code>everystate-007</code></a></td><td class="wrap">everystate evaluates the body of a function constructor where TLC defers it, and defers it where TLC evaluates it</td></tr><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-008.md"><code>everystate-008</code></a></td><td class="wrap">everystate simplifies <code>&lt;&gt;FALSE</code> in a temporal property, so a violation exits 12 instead of 13 and an error in <code>&lt;&gt;[]FALSE ~&gt; Q</code> goes unreported</td></tr></tbody></table></div></div><div role="tabpanel" id="findings-closed" aria-labelledby="findings-closed-tab" hidden><div class="table-wrap"><table><thead><tr><th data-sort="0">Finding</th><th data-sort="1">Title</th></tr></thead><tbody><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-001.md"><code>everystate-001</code></a></td><td class="wrap">everystate cannot evaluate <code>UNCHANGED</code> of an expression that contains a <code>LET</code></td></tr><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-002.md"><code>everystate-002</code></a></td><td class="wrap">everystate evaluates the consequent of <code>[]P ~&gt; Q</code> when <code>[]P</code> never holds</td></tr><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-003.md"><code>everystate-003</code></a></td><td class="wrap">everystate evaluates <code>A</code> of <code>&lt;&lt;A&gt;&gt;_v</code> on steps that leave <code>v</code> unchanged</td></tr><tr><td><a href="https://github.com/tlaplus/model-checker-hardening/blob/main/findings/everystate/everystate-004.md"><code>everystate-004</code></a></td><td class="wrap">everystate exits 255 on evaluation errors for which TLC exits 75</td></tr></tbody></table></div></div></div>
+    </article>
+  </main>
+</div>
+<script src="../../assets/site.js"></script>
+</body>
+</html>
